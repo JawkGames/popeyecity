@@ -5,3 +5,4 @@ Original generated artwork via OpenAI image generation for Jawk. No third-party 
 * kit.png — Kit’s five poses, ten street fighters, ten district bosses.
 * icon.png — Kit launcher portrait, generated using kit.png as reference.
 * weapons.png — 4 × 4 cartoon equipment, ordered as in src/items.ts.
+* moves.png — 4 × 4 Kit action keyframes generated from kit.png.
