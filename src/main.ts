@@ -1,3 +1,4 @@
+import turkish from './tr.json'
 import {translate,language} from './i18n'
 const tr=(v:string)=>translate(v,s.lang)
 import Phaser from 'phaser'
@@ -21,11 +22,11 @@ function home(){
 }
 function records(){page('Logbook','XP '+s.xp+' • Best combo ×'+s.best+'<br>'+[s.best>=10?'★ Combo captain':'☆ Chain 10 hits',s.wins?'★ First victory':'☆ Win a district',s.wins===1023?'★ Bay legend':'☆ Clear all districts'].join('<br>'),[['Back',home],['Credits',credits]])}
 function settings(){page('Options','',[[['Easy','Normal','Hard'][s.mode],()=>{s.mode=(s.mode+1)%3;persist();settings()}],[tr('Sound')+' '+(s.sound?'ON':'OFF'),()=>{s.sound=!s.sound;persist();settings()}],[tr('Language')+' '+s.lang,()=>{s.lang=language(s.lang);persist();settings()}],['Back',home]])}
-function guide(){page('How to play','Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. G throws foes. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Break crates for gear. Use J to swing. Walk over loot. Dodge red lanes and attack when you see !',[['Back',home]],'FIELD NOTES','k3')}
+function guide(){page('How to play',s.lang==='tr'?'WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, G fırlatma, U özel güç. Esc oyunu duraklatır.<br><br>Sandıkları kır, eşyaları J ile kullan. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle.':'Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. G throws foes. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Break crates for gear. Use J to swing. Walk over loot. Dodge red lanes and attack when you see !',[['Back',home]],'FIELD NOTES','k3')}
 function map(){page('Anchor Bay','', [['Back',home],...stages.slice(0,s.open+1).map((_,i):Option=>[(s.wins>>i&1?'★ ':'')+(i+1),()=>intro(i)])],s.open+1+' / 10   DISTRICTS')}
-function intro(i=s.open){level=i;page(stages[i].title,stages[i].story,[['Fight',()=>{s.stage=i;s.wave=0;persist();start()}],['Back',home]],'CHAPTER  '+(i+1)+'   /   10','k1')}
+function intro(i=s.open){level=i;page(s.lang==='tr'?turkish[i][0]:stages[i].title,s.lang==='tr'?turkish[i][1]:stages[i].story,[['Fight',()=>{s.stage=i;s.wave=0;persist();start()}],['Back',home]],'CHAPTER  '+(i+1)+'   /   10','k1')}
 function start(){level=s.stage;f=new Fight();if(f.wave===2)boss();else play()}
-function boss(){page(stages[level].boss,'“'+stages[level].taunt+'”',[['Showdown',play]],'IRON ANCHOR   /   COMMANDER','k'+(15+level))}
+function boss(){page(stages[level].boss,'“'+(s.lang==='tr'?turkish[level][2]:stages[level].taunt)+'”',[['Showdown',play]],'IRON ANCHOR   /   COMMANDER','k'+(15+level))}
 function play(){document.querySelectorAll('#actions button').forEach((b,i)=>b.textContent=tr(['Hit','Kick','Jump','Burst','Guard','Ⅱ','Grab'][i])); reset();menu.hidden=true;deck.hidden=false}
 function pause(){if(!menu.hidden)return;page('Paused',stages[level].title,[['Resume',play],['Checkpoint',start],['Home',home]])}
 function shop(msg=''){
@@ -48,7 +49,7 @@ function won(double=false){
  const a:Option[]=[[level===9?'Finale':'Next district',()=>level===9?ending():intro(level+1)],['Home',home],['Shop',shop]]
  if(native&&!double)a.push(['Watch ad • +50',()=>reward('double',()=>{s.cash+=50;persist();won(true)})])
  page('District clear',stages[level].boss+' defeated • +'+(double?100:50)+' coins',a,stages[level].title,'m15')}
-function ending(){level=0;page('Home tide','The Admiral falls. Kit opens the harbor gates. The fishing fleet sails home as the bells of Anchor Bay ring out.',[['Credits',credits]],'ANCHOR BAY   /   DAWN','k1')}
+function ending(){level=0;page('Home tide',s.lang==='tr'?'Amiral yenildi. Kit liman kapılarını açtı. Çanlar çalarken balıkçılar evlerine dönüyor.':'The Admiral falls. Kit opens the harbor gates. The fishing fleet sails home as the bells of Anchor Bay ring out.',[['Credits',credits]],'ANCHOR BAY   /   DAWN','k1')}
 function credits(){page('Harbor Rampage','An original arcade adventure by Jawk<br>Powered by Phaser & Capacitor<br>Illustrations made with OpenAI<br><br>Thanks for playing!',[['Home',home]],'★   THE END   ★')}
 class Harbor extends Phaser.Scene{
  surface!:Phaser.Textures.CanvasTexture

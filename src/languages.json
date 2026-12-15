@@ -32,7 +32,8 @@
     "Outfitters",
     "Logbook",
     "Sound",
-    "Language"
+    "Language",
+    "Grab"
   ],
   "tr": [
     "Başla",
@@ -67,7 +68,8 @@
     "Mağaza",
     "Seyir defteri",
     "Ses",
-    "Dil"
+    "Dil",
+    "Tut"
   ],
   "de": [
     "Start",
@@ -102,7 +104,8 @@
     "Laden",
     "Logbuch",
     "Ton",
-    "Sprache"
+    "Sprache",
+    "Griff"
   ],
   "fr": [
     "Jouer",
@@ -137,7 +140,8 @@
     "Boutique",
     "Journal",
     "Son",
-    "Langue"
+    "Langue",
+    "Saisir"
   ],
   "es": [
     "Jugar",
@@ -172,7 +176,8 @@
     "Tienda",
     "Diario",
     "Sonido",
-    "Idioma"
+    "Idioma",
+    "Agarra"
   ],
   "pt": [
     "Jogar",
@@ -207,7 +212,8 @@
     "Loja",
     "Diário",
     "Som",
-    "Idioma"
+    "Idioma",
+    "Pegar"
   ],
   "it": [
     "Gioca",
@@ -242,6 +248,7 @@
     "Negozio",
     "Diario",
     "Audio",
-    "Lingua"
+    "Lingua",
+    "Presa"
   ]
 }
