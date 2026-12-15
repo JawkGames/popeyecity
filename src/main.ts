@@ -1,75 +1,353 @@
-import turkish from './tr.json'
-import {translate,language} from './i18n'
-const tr=(v:string)=>translate(v,s.lang)
-import Phaser from 'phaser'
-import {App} from '@capacitor/app'
-import {native,ad} from './ads'
-import {Fight,save as s,stages,tone,persist} from './combat'
-import {atlas,draw} from './render'
-import {$,input,reset} from './input'
-import './style.css'
-const menu=$('#menu'),deck=$('aside')
-let f:Fight|undefined,level=s.stage,art='k0',locked=false
-type Option=[string,()=>unknown]
-function page(title:string,desc:string,buttons:Option[],label='JAWK   ★   ANCHOR BAY',portrait='k0'){
- reset();art=portrait;deck.hidden=true;menu.hidden=false
- menu.innerHTML='<b>'+label+'</b>'+(title?'<h2>'+tr(title)+'</h2>':'<h1>Harbor<em>Rampage</em></h1>')+'<p>'+desc+'</p><nav></nav>'
- for(const [name,fn] of buttons){const b=document.createElement('button');b.textContent=tr(name);b.onclick=()=>{if(!locked){tone(550);fn()}};menu.querySelector('nav')!.append(b)}
+import { story } from "./story";
+import turkish from "./tr.json";
+import { translate, language } from "./i18n";
+const tr = (v: string) => translate(v, s.lang);
+import Phaser from "phaser";
+import { App } from "@capacitor/app";
+import { native, ad } from "./ads";
+import { Fight, save as s, stages, tone, persist } from "./combat";
+import { atlas, draw } from "./render";
+import { $, input, reset } from "./input";
+import "./style.css";
+const menu = $("#menu"),
+  deck = $("aside");
+let f: Fight | undefined,
+  level = s.stage,
+  art = "k0",
+  locked = false;
+type Option = [string, () => unknown];
+function page(
+  title: string,
+  desc: string,
+  buttons: Option[],
+  label = "JAWK   ★   ANCHOR BAY",
+  portrait = "k0",
+) {
+  reset();
+  art = portrait;
+  deck.hidden = true;
+  menu.hidden = false;
+  menu.innerHTML =
+    "<b>" +
+    label +
+    "</b>" +
+    (title ? "<h2>" + tr(title) + "</h2>" : "<h1>Harbor<em>Rampage</em></h1>") +
+    "<p>" +
+    desc +
+    "</p><nav></nav>";
+  for (const [name, fn] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = tr(name);
+    b.onclick = () => {
+      if (!locked) {
+        tone(550);
+        fn();
+      }
+    };
+    menu.querySelector("nav")!.append(b);
+  }
 }
-function home(){
- level=s.stage
- page('','',[ [s.wave?'Continue':'Start',()=>s.wave?start():intro()],['Districts',map],['Shop',shop],['Options',settings],['Guide',guide],['Records',records] ])
+function home() {
+  level = s.stage;
+  page("", "", [
+    [
+      s.wave ? "Continue" : "Start",
+      () => (s.wave ? start() : s.open ? intro() : story(false, () => intro())),
+    ],
+    ["Districts", map],
+    ["Shop", shop],
+    ["Options", settings],
+    ["Guide", guide],
+    ["Records", records],
+  ]);
 }
-function records(){page('Logbook','XP '+s.xp+' • Best combo ×'+s.best+'<br>'+[s.best>=10?'★ Combo captain':'☆ Chain 10 hits',s.wins?'★ First victory':'☆ Win a district',s.wins===1023?'★ Bay legend':'☆ Clear all districts'].join('<br>'),[['Back',home],['Credits',credits]])}
-function settings(){page('Options','',[[['Easy','Normal','Hard'][s.mode],()=>{s.mode=(s.mode+1)%3;persist();settings()}],[tr('Sound')+' '+(s.sound?'ON':'OFF'),()=>{s.sound=!s.sound;persist();settings()}],[tr('Language')+' '+s.lang,()=>{s.lang=language(s.lang);persist();settings()}],['Back',home]])}
-function guide(){page('How to play',s.lang==='tr'?'WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, G fırlatma, U özel güç. Esc oyunu duraklatır.<br><br>Sandıkları kır, eşyaları J ile kullan. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle.':'Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. G throws foes. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Break crates for gear. Use J to swing. Walk over loot. Dodge red lanes and attack when you see !',[['Back',home]],'FIELD NOTES','k3')}
-function map(){page('Anchor Bay','', [['Back',home],...stages.slice(0,s.open+1).map((_,i):Option=>[(s.wins>>i&1?'★ ':'')+(i+1),()=>intro(i)])],s.open+1+' / 10   DISTRICTS')}
-function intro(i=s.open){level=i;page(s.lang==='tr'?turkish[i][0]:stages[i].title,s.lang==='tr'?turkish[i][1]:stages[i].story,[['Fight',()=>{s.stage=i;s.wave=0;persist();start()}],['Back',home]],'CHAPTER  '+(i+1)+'   /   10','k1')}
-function start(){level=s.stage;f=new Fight();if(f.wave===2)boss();else play()}
-function boss(){page(stages[level].boss,'“'+(s.lang==='tr'?turkish[level][2]:stages[level].taunt)+'”',[['Showdown',play]],'IRON ANCHOR   /   COMMANDER','k'+(15+level))}
-function play(){document.querySelectorAll('#actions button').forEach((b,i)=>b.textContent=tr(['Hit','Kick','Jump','Burst','Guard','Ⅱ','Grab'][i])); reset();menu.hidden=true;deck.hidden=false}
-function pause(){if(!menu.hidden)return;page('Paused',stages[level].title,[['Resume',play],['Checkpoint',start],['Home',home]])}
-function shop(msg=''){
- const items:Option[]=[]
- for(const k of ['str','armor','power','med'] as const){
- const price=k==='med'?25:40+25*s[k]
- if(s[k]<6)items.push([({str:'Punch',armor:'Health',power:'Burst',med:'Revive kit'})[k]+' '+s[k]+' • '+price,()=>{
- if(s.cash<price)return shop('Need more coins')
- s.cash-=price;s[k]++;persist();shop('Purchased') }])}
- page('Outfitters',msg,[['Back',home],...items],'◈ '+s.cash+'   /   COINS','k2')}
-async function reward(kind:'revive'|'double',fn:()=>void){
- locked=true;const ok=await ad(kind);locked=false
- if(ok)fn();else $('p').textContent='No reward available. Try again later.'
+function records() {
+  page(
+    "Logbook",
+    "XP " +
+      s.xp +
+      " • Best combo ×" +
+      s.best +
+      "<br>" +
+      [
+        s.best >= 10 ? "★ Combo captain" : "☆ Chain 10 hits",
+        s.wins ? "★ First victory" : "☆ Win a district",
+        s.wins === 1023 ? "★ Bay legend" : "☆ Clear all districts",
+      ].join("<br>"),
+    [
+      ["Back", home],
+      ["Credits", credits],
+    ],
+  );
 }
-function lost(){
- const a:Option[]=[['Retry checkpoint',start],['Home',home]]
- if(native&&!f!.revived)a.push(['Watch ad • revive',()=>reward('revive',()=>{f!.revived=true;f!.hero.hp=f!.hero.max;f!.hero.flash=2;play()})])
- page('Knocked out','Your last checkpoint is safe.',a,'KIT   /   DOWN','m14')}
-function won(double=false){
- const a:Option[]=[[level===9?'Finale':'Next district',()=>level===9?ending():intro(level+1)],['Home',home],['Shop',shop]]
- if(native&&!double)a.push(['Watch ad • +50',()=>reward('double',()=>{s.cash+=50;persist();won(true)})])
- page('District clear',stages[level].boss+' defeated • +'+(double?100:50)+' coins',a,stages[level].title,'m15')}
-function ending(){level=0;page('Home tide',s.lang==='tr'?'Amiral yenildi. Kit liman kapılarını açtı. Çanlar çalarken balıkçılar evlerine dönüyor.':'The Admiral falls. Kit opens the harbor gates. The fishing fleet sails home as the bells of Anchor Bay ring out.',[['Credits',credits]],'ANCHOR BAY   /   DAWN','k1')}
-function credits(){page('Harbor Rampage','An original arcade adventure by Jawk<br>Powered by Phaser & Capacitor<br>Illustrations made with OpenAI<br><br>Thanks for playing!',[['Home',home]],'★   THE END   ★')}
-class Harbor extends Phaser.Scene{
- surface!:Phaser.Textures.CanvasTexture
- preload(){for(const file of ['bay','kit','crew','weapons','moves'])this.load.image(file[0],file+'.png')}
- create(){
- for(const k of ['b','k','c','w','m'])atlas(this.textures.get(k).getSourceImage() as HTMLImageElement,k)
- this.surface=this.textures.createCanvas('screen',1920,1080)!
- this.add.image(0,0,'screen').setOrigin(0)
- input(pause);home()
- document.onvisibilitychange=()=>{if(document.hidden)pause()}
- if(native)void App.addListener('backButton',()=>{if(menu.hidden)pause();else if(!locked)home()})
- }
- update(t:number,dt:number){
- if(menu.hidden&&f){
- const event=f.step(Math.min(dt/1000,.05))
- if(event==='lost')lost()
- if(event==='next'&&f.wave===2)boss()
- if(event==='won'){won();if(native&&level%3===2){locked=true;void ad('break').finally(()=>locked=false)}}
- }
- draw(this.surface.context,f,t/1000,!!menu.hidden,level,art);this.surface.refresh()
- }}
-new Phaser.Game({type:Phaser.AUTO,width:1920,height:1080,parent:'game',scene:Harbor,audio:{noAudio:true},banner:false})
-if(import.meta.env.PROD&&!native&&'serviceWorker' in navigator)void navigator.serviceWorker.register('./sw.js').catch(console.warn)
+function settings() {
+  page("Options", "", [
+    [
+      ["Easy", "Normal", "Hard"][s.mode],
+      () => {
+        s.mode = (s.mode + 1) % 3;
+        persist();
+        settings();
+      },
+    ],
+    [
+      tr("Sound") + " " + (s.sound ? "ON" : "OFF"),
+      () => {
+        s.sound = !s.sound;
+        persist();
+        settings();
+      },
+    ],
+    [
+      tr("Language") + " " + s.lang,
+      () => {
+        s.lang = language(s.lang);
+        persist();
+        settings();
+      },
+    ],
+    ["Back", home],
+  ]);
+}
+function guide() {
+  page(
+    "How to play",
+    s.lang === "tr"
+      ? "WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, G fırlatma, U özel güç. Esc oyunu duraklatır.<br><br>Sandıkları kır, eşyaları J ile kullan. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle."
+      : "Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. G throws foes. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Break crates for gear. Use J to swing. Walk over loot. Dodge red lanes and attack when you see !",
+    [["Back", home]],
+    "FIELD NOTES",
+    "k3",
+  );
+}
+function map() {
+  page(
+    "Anchor Bay",
+    "",
+    [
+      ["Back", home],
+      ...stages
+        .slice(0, s.open + 1)
+        .map((_, i): Option => [
+          ((s.wins >> i) & 1 ? "★ " : "") + (i + 1),
+          () => intro(i),
+        ]),
+    ],
+    s.open + 1 + " / 10   DISTRICTS",
+  );
+}
+function intro(i = s.open) {
+  level = i;
+  page(
+    s.lang === "tr" ? turkish[i][0] : stages[i].title,
+    s.lang === "tr" ? turkish[i][1] : stages[i].story,
+    [
+      [
+        "Fight",
+        () => {
+          s.stage = i;
+          s.wave = 0;
+          persist();
+          start();
+        },
+      ],
+      ["Back", home],
+    ],
+    "CHAPTER  " + (i + 1) + "   /   10",
+    "k1",
+  );
+}
+function start() {
+  level = s.stage;
+  f = new Fight();
+  if (f.wave === 2) boss();
+  else play();
+}
+function boss() {
+  page(
+    stages[level].boss,
+    "“" + (s.lang === "tr" ? turkish[level][2] : stages[level].taunt) + "”",
+    [["Showdown", play]],
+    "IRON ANCHOR   /   COMMANDER",
+    "k" + (15 + level),
+  );
+}
+function play() {
+  document
+    .querySelectorAll("#actions button")
+    .forEach(
+      (b, i) =>
+        (b.textContent = tr(
+          ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ", "Grab"][i],
+        )),
+    );
+  reset();
+  menu.hidden = true;
+  deck.hidden = false;
+}
+function pause() {
+  if (!menu.hidden) return;
+  page("Paused", stages[level].title, [
+    ["Resume", play],
+    ["Checkpoint", start],
+    ["Home", home],
+  ]);
+}
+function shop(msg = "") {
+  const items: Option[] = [];
+  for (const k of ["str", "armor", "power", "med"] as const) {
+    const price = k === "med" ? 25 : 40 + 25 * s[k];
+    if (s[k] < 6)
+      items.push([
+        { str: "Punch", armor: "Health", power: "Burst", med: "Revive kit" }[
+          k
+        ] +
+          " " +
+          s[k] +
+          " • " +
+          price,
+        () => {
+          if (s.cash < price) return shop("Need more coins");
+          s.cash -= price;
+          s[k]++;
+          persist();
+          shop("Purchased");
+        },
+      ]);
+  }
+  page(
+    "Outfitters",
+    msg,
+    [["Back", home], ...items],
+    "◈ " + s.cash + "   /   COINS",
+    "k2",
+  );
+}
+async function reward(kind: "revive" | "double", fn: () => void) {
+  locked = true;
+  const ok = await ad(kind);
+  locked = false;
+  if (ok) fn();
+  else $("p").textContent = "No reward available. Try again later.";
+}
+function lost() {
+  const a: Option[] = [
+    ["Retry checkpoint", start],
+    ["Home", home],
+  ];
+  if (native && !f!.revived)
+    a.push([
+      "Watch ad • revive",
+      () =>
+        reward("revive", () => {
+          f!.revived = true;
+          f!.hero.hp = f!.hero.max;
+          f!.hero.flash = 2;
+          play();
+        }),
+    ]);
+  page(
+    "Knocked out",
+    "Your last checkpoint is safe.",
+    a,
+    "KIT   /   DOWN",
+    "m14",
+  );
+}
+function won(double = false) {
+  const a: Option[] = [
+    [
+      level === 9 ? "Finale" : "Next district",
+      () => (level === 9 ? story(true, ending) : intro(level + 1)),
+    ],
+    ["Home", home],
+    ["Shop", shop],
+  ];
+  if (native && !double)
+    a.push([
+      "Watch ad • +50",
+      () =>
+        reward("double", () => {
+          s.cash += 50;
+          persist();
+          won(true);
+        }),
+    ]);
+  page(
+    "District clear",
+    stages[level].boss + " defeated • +" + (double ? 100 : 50) + " coins",
+    a,
+    stages[level].title,
+    "m15",
+  );
+}
+function ending() {
+  level = 0;
+  page(
+    "Home tide",
+    s.lang === "tr"
+      ? "Amiral yenildi. Kit liman kapılarını açtı. Çanlar çalarken balıkçılar evlerine dönüyor."
+      : "The Admiral falls. Kit opens the harbor gates. The fishing fleet sails home as the bells of Anchor Bay ring out.",
+    [["Credits", credits]],
+    "ANCHOR BAY   /   DAWN",
+    "k1",
+  );
+}
+function credits() {
+  page(
+    "Harbor Rampage",
+    "An original arcade adventure by Jawk<br>Powered by Phaser & Capacitor<br>Illustrations made with OpenAI<br><br>Thanks for playing!",
+    [["Home", home]],
+    "★   THE END   ★",
+  );
+}
+class Harbor extends Phaser.Scene {
+  surface!: Phaser.Textures.CanvasTexture;
+  preload() {
+    for (const file of ["bay", "kit", "crew", "weapons", "moves"])
+      this.load.image(file[0], file + ".png");
+  }
+  create() {
+    for (const k of ["b", "k", "c", "w", "m"])
+      atlas(this.textures.get(k).getSourceImage() as HTMLImageElement, k);
+    this.surface = this.textures.createCanvas("screen", 1920, 1080)!;
+    this.add.image(0, 0, "screen").setOrigin(0);
+    input(pause);
+    home();
+    document.onvisibilitychange = () => {
+      if (document.hidden) pause();
+    };
+    if (native)
+      void App.addListener("backButton", () => {
+        if (menu.hidden) pause();
+        else if (!locked) home();
+      });
+  }
+  update(t: number, dt: number) {
+    if (menu.hidden && f) {
+      const event = f.step(Math.min(dt / 1000, 0.05));
+      if (event === "lost") lost();
+      if (event === "next" && f.wave === 2) boss();
+      if (event === "won") {
+        won();
+        if (native && level % 3 === 2) {
+          locked = true;
+          void ad("break").finally(() => (locked = false));
+        }
+      }
+    }
+    draw(this.surface.context, f, t / 1000, !!menu.hidden, level, art);
+    this.surface.refresh();
+  }
+}
+new Phaser.Game({
+  type: Phaser.AUTO,
+  width: 1920,
+  height: 1080,
+  parent: "game",
+  scene: Harbor,
+  audio: { noAudio: true },
+  banner: false,
+});
+if (import.meta.env.PROD && !native && "serviceWorker" in navigator)
+  void navigator.serviceWorker.register("./sw.js").catch(console.warn);

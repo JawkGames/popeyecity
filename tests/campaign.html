@@ -1,29 +1,65 @@
-<!doctype html><body><div id="pad"><i></i></div><div id="actions"></div><pre></pre>
-<script type="module">
-import {Fight,save} from '../src/combat'
-import {input,reset} from '../src/input'
-input(()=>{})
-Object.assign(save,{sound:false,mode:1,str:0,armor:0,power:0,med:0,xp:0})
-const out=document.querySelector('pre')
-for(let i=0;i<10;i++){
- save.stage=i; save.wave=0
- const fight=new Fight()
- let result
- for(let frame=0;frame<7200;frame++){
- if(fight.moving){reset();dispatchEvent(new KeyboardEvent('keydown',{key:'d'}));fight.step(1/60);continue}
- const h=fight.hero,enemy=fight.enemies.reduce((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)<Math.hypot(b.x-h.x,b.y-h.y)?a:b)
- const dx=enemy.x-h.x,dy=enemy.y-h.y
- reset()
- const key=k=>dispatchEvent(new KeyboardEvent('keydown',{key:k}))
- if(Math.abs(dx)>110)key(dx>0?'d':'a')
- if(Math.abs(dy)>25)key(dy>0?'s':'w')
- if(fight.target||fight.enemies.some(e=>e.warn>0&&e.warn<.35))key('l')
- key(fight.energy>=50&&Math.abs(dx)<300?'u':'k')
- result=fight.step(1/60)
- if(result==='won'||result==='lost')break
- }
- out.textContent+=fight.stage.title+' '+result+' '+Math.round(fight.hero.hp)+' HP\n'
- if(result!=='won')throw Error('Uncleared district '+i)
-}
-out.textContent+='PASS'
-</script>
+<!doctype html>
+<body>
+  <div id="pad"><i></i></div>
+  <div id="actions"></div>
+  <pre></pre>
+  <script type="module">
+    import { Fight, save } from "../src/combat";
+    import { input, reset } from "../src/input";
+    input(() => {});
+    Object.assign(save, {
+      sound: false,
+      mode: 1,
+      str: 0,
+      armor: 0,
+      power: 0,
+      med: 0,
+      xp: 0,
+    });
+    const out = document.querySelector("pre");
+    for (let i = 0; i < 10; i++) {
+      save.stage = i;
+      save.wave = 0;
+      const fight = new Fight();
+      let result;
+      for (let frame = 0; frame < 7200; frame++) {
+        if (fight.moving) {
+          reset();
+          dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
+          fight.step(1 / 60);
+          continue;
+        }
+        const h = fight.hero,
+          enemy = fight.enemies.reduce((a, b) =>
+            Math.hypot(a.x - h.x, a.y - h.y) < Math.hypot(b.x - h.x, b.y - h.y)
+              ? a
+              : b,
+          );
+        const dx = enemy.x - h.x,
+          dy = enemy.y - h.y;
+        reset();
+        const key = (k) =>
+          dispatchEvent(new KeyboardEvent("keydown", { key: k }));
+        if (Math.abs(dx) > 110) key(dx > 0 ? "d" : "a");
+        if (Math.abs(dy) > 25) key(dy > 0 ? "s" : "w");
+        if (
+          fight.target ||
+          fight.enemies.some((e) => e.warn > 0 && e.warn < 0.35)
+        )
+          key("l");
+        key(fight.energy >= 50 && Math.abs(dx) < 300 ? "u" : "k");
+        result = fight.step(1 / 60);
+        if (result === "won" || result === "lost") break;
+      }
+      out.textContent +=
+        fight.stage.title +
+        " " +
+        result +
+        " " +
+        Math.round(fight.hero.hp) +
+        " HP\n";
+      if (result !== "won") throw Error("Uncleared district " + i);
+    }
+    out.textContent += "PASS";
+  </script>
+</body>
