@@ -13,7 +13,13 @@ export default defineConfig({
     },
   },
   webServer: [
-    { command: "npm run dev -- --port 5198", port: 5198 },
-    { command: "npx vite preview --port 4198", port: 4198 },
+    {
+      command: "npm run dev -- --bypass-lock --strictPort --port 5198",
+      port: 5198,
+    },
+    {
+      command: "npx vite preview --bypass-lock --strictPort --port 4198",
+      port: 4198,
+    },
   ],
 });
