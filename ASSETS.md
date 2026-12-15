@@ -3,3 +3,4 @@ Original generated artwork via OpenAI image generation for Jawk. No third-party 
 * bay.png — 5 × 2 district backgrounds, campaign order.
 * crew.png — 14 fighters, 8 elite fighters, crate, coin and medicine.
 * kit.png — Kit’s five poses, ten street fighters, ten district bosses.
+* icon.png — Kit launcher portrait, generated using kit.png as reference.
