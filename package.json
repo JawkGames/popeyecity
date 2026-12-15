@@ -1,0 +1,1 @@
+{"name":"harbor-rampage","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc && vite build","android":"npm run build && cap sync android"}}
