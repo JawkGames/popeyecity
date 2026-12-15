@@ -3,7 +3,7 @@
 import {Fight,save} from '../src/combat'
 import {input,reset} from '../src/input'
 input(()=>{})
-save.sound=false
+Object.assign(save,{sound:false,mode:1,str:0,armor:0,power:0,med:0,xp:0})
 const out=document.querySelector('pre')
 for(let i=0;i<10;i++){
  save.stage=i; save.wave=0

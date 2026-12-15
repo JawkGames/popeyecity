@@ -4,7 +4,7 @@ const files=import.meta.glob<Stage>('./stages/*.json',{eager:true,import:'defaul
 export const stages=Array.from({length:10},(_,i)=>files['./stages/'+(i+1)+'.json'])
 export const save={open:0,stage:0,wave:0,cash:0,str:0,armor:0,power:0,best:0,med:0,mode:1,sound:true,wins:0,xp:0,lang:navigator.language.slice(0,2)}
 try{Object.assign(save,JSON.parse(localStorage.harbor||'{}'))}catch{}
-export function persist(){localStorage.harbor=JSON.stringify(save)}
+export function persist(){if(!location.pathname.startsWith('/tests/'))localStorage.harbor=JSON.stringify(save)}
 export const clamp=(v:number,min:number,max:number)=>Math.min(max,Math.max(min,v))
 let audio:AudioContext
 export function tone(freq:number,duration=.12,vol=.055){
@@ -31,14 +31,14 @@ export class Fight{
  this.shots=[];this.loot=[new Unit(470,436,-2,1,'c22'),new Unit(810,330,-2,1,'c22')]
  this.enemies=(boss?[24+l]:this.stage.roster.slice(w,w+2+Number(l>1))).map((id,i)=>{
  const elite=!boss&&w===1&&i===0&&l>=2
- const hp=boss?165+l*23:38+l*4+id%4*5+(elite?38:0)
+ const hp=boss?245+l*34:38+l*4+id%4*5+(elite?38:0)
  const e=new Unit(i===1?60:650+100*i,340+i*57,id,hp,boss?'k'+(15+l):elite?'c'+(12+l):id<10?'k'+(5+id):'c'+(id-10))
  e.face=i===1?1:-1;e.cd=.5+i*.3;return e})
  }
  pop(u:Unit,msg:string){this.effects.push({x:u.x,y:u.y-120,msg,t:.52})}
  damage(n:number){
  const h=this.hero
- if(h.flash>0||this.air>.12)return
+ if(h.flash>0||this.air>.19&&this.air<.52)return
  const d=Math.round(n*[.65,1,1.4][save.mode]*(this.guard?.2:1))
  h.hp-=d;h.flash=.58;this.pop(h,'−'+d);tone(97,.2,.15)
  if(h.hp<=0&&save.med){save.med--;persist();h.hp=h.max*.5;this.pop(h,'+ HP')}
@@ -60,7 +60,7 @@ export class Fight{
  const dmg=Math.round((burst?46:kick?21:12)*(1+save.str*.13)*(this.air>0?1.3:1)*(this.gear?1.35:1)*(this.chain%3===0?1.45:1)*(e.id===13&&!kick&&!burst?.35:1))
  if(!burst)this.energy=Math.min(100,this.energy+8+save.power*2)
  e.hp-=dmg;e.flash=.15;e.x=clamp(e.x+(Math.sign(dx)||1)*(burst?136:kick?53:18),40,920)
- if(e.id<24&&(kick||burst)){e.warn=0;e.cd=.36}
+ if(e.id<24&&(burst||kick&&this.chain%3===0)){e.warn=0;e.cd=.36}
  this.pop(e,e.hp<=0?'KO!':String(dmg));tone(135,.2,.24);this.freeze=.046
  if(e.hp<=0){this.earned+=5;this.loot.push(new Unit(e.x,e.y,-3,1,'c23'))}
  }
@@ -104,12 +104,12 @@ export class Fight{
  }
  continue}
  e.face=Math.sign(dx)||1
- e.pattern=boss?(id+e.turn*(1+id%3)+(fast?1:0))%4:elite&&e.turn%2?2:[2,3,10,16,17].includes(id)?1:[6,19,20].includes(id)?2:[4,5,12,14,23].includes(id)?3:0
+ e.pattern=boss?(id+e.turn*(id%2?3:1)+(fast?1:0))%4:elite&&e.turn%2?2:[2,3,10,16,17].includes(id)?1:[6,19,20].includes(id)?2:[4,5,12,14,23].includes(id)?3:0
  const range=[90,470,245,145][e.pattern],s=dt*(86+id%7*10+(fast||elite?54:0))
- if(e.flash>0)continue
+ if(e.flash>0&&!boss)continue
  if(Math.abs(dy)>26)e.y+=Math.sign(dy)*s*.78
  if(Math.abs(dx)>range)e.x+=e.face*s
- else if(Math.abs(dy)<40&&e.cd<=0){e.warn=fast?.38:.62;e.turn++}
+ else if(Math.abs(dy)<40&&e.cd<=0){e.warn=fast?.32:.54;e.turn++}
  else if(id===6&&e.cd>.2)e.x=clamp(e.x-e.face*s,40,920)
  }
  this.shots=this.shots.filter(p=>{p.x+=dt*p.hp;if(Math.hypot(p.x-h.x,p.y-h.y)<46){this.damage(13);return false}return p.x>0&&p.x<960})
