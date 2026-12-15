@@ -27,7 +27,7 @@ export class Fight{
  enemies:Unit[]=[];loot:Unit[]=[];shots:Unit[]=[]
  effects:{x:number,y:number,msg:string,t:number}[]=[]
  time=0;energy=50;chain=0;combo=0;air=0;hit=0;freeze=0;guard=false;slow=0;gear=0;revived=false;hazard=4;target=0;beat=0;earned=0
- item=items[0];rage=0;dodge=0;grab=0;counter=0
+ scroll=0;moving=false;item=items[0];rage=0;dodge=0;grab=0;counter=0
  heldEnemy?:Unit
  constructor(){this.spawn()}
  spawn(){
@@ -89,6 +89,14 @@ export class Fight{
  h.x=clamp(h.x+a*speed+(this.level===8?Math.sin(this.time)*dt*60:0),40,920)
  h.y=clamp(h.y+b*speed*.64,313,469)
  if(a)h.face=Math.sign(a)
+ if(this.moving){
+ h.art=a?poses.run[Math.floor(this.time*11)%4]:'k0'
+ if(h.x>800){
+ this.scroll+=h.x-100;h.x=100;this.moving=false
+ save.wave=++this.wave;persist();h.hp=Math.min(h.max,h.hp+24);this.spawn();return 'next'
+ }
+ return
+ }
  if(this.hit<=0)h.art=h.flash>.4?'k4':this.guard?poses.guard:this.air?poses.jump[3-Math.floor(this.air*6)]:(a||b)?poses.run[Math.floor(this.time*11)%4]:'k0'
  if(held('g')&&this.grab<=0){
  this.heldEnemy=this.enemies.find(e=>e.id<24&&Math.hypot(e.x-h.x,e.y-h.y)<95)
@@ -141,7 +149,7 @@ export class Fight{
  if(h.hp<=0)return 'lost'
  if(!this.enemies.length){
  save.cash+=this.earned;this.earned=0;save.xp+=5
- if(++this.wave===3){save.wins|=1<<this.level;save.open=Math.max(save.open,Math.min(9,this.level+1));save.wave=0;save.cash+=50;persist();return 'won'}
- save.wave=this.wave;persist();h.hp=Math.min(h.max,h.hp+24);this.spawn();return 'next'}
+ if(this.wave===2){save.wins|=1<<this.level;save.open=Math.max(save.open,Math.min(9,this.level+1));save.wave=0;save.cash+=50;persist();return 'won'}
+ this.moving=true;this.shots=[];this.target=0;this.hazard=4;this.loot=[]}
  }
 }

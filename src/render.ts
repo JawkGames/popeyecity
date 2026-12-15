@@ -26,7 +26,8 @@ export function draw(c:CanvasRenderingContext2D,f:Fight|undefined,t:number,playi
  c.fillStyle='#081628';c.fillRect(x-3,y-3,w+6,17);c.fillStyle=color;c.fillRect(x,y,w*Math.max(0,v),11)}
  c.save();c.scale(2,2)
  if(playing&&f?.freeze)c.translate(Math.random()*6-3,3)
- c.drawImage(frames['b'+level],-26+Math.sin(t*.42)*12,-90,1020,640)
+ const pan=playing&&f?(f.hero.x+f.scroll)*.13:96+Math.sin(t*.42)*37
+ c.drawImage(frames['b'+level],-pan,-90,1320,640)
  const shade=c.createLinearGradient(0,280,0,540);shade.addColorStop(0,'#001a3200');shade.addColorStop(1,'#081b39a9');c.fillStyle=shade;c.fillRect(0,280,960,260)
  function actor(u:Unit,size:number,air=0){
  c.save();c.translate(u.x,u.y)
@@ -43,6 +44,7 @@ export function draw(c:CanvasRenderingContext2D,f:Fight|undefined,t:number,playi
  if(!playing){actor(new Unit(706,498,-1,1,art),398);c.restore();return}
  if(!f){c.restore();return}
  const h=f.hero
+ if(f.moving)text('GO  ➜',785,212+Math.sin(t*6)*6,37,'#ffdc38')
  if(f.target){c.fillStyle='#fc341964';c.fillRect(f.target-48-level*3,265,96+level*6,275);text(f.stage.hazard.toUpperCase(),f.target,285,20,'#ffca23','center')}
  for(const u of [...f.loot,...f.shots,h,...f.enemies].sort((a,b)=>a.y-b.y))
  actor(u,u===h?144:u.id>=24?196:u.id>=0?132:u.id===-2?78:44,u===h?Math.sin(f.air/.58*Math.PI)*110:0)
