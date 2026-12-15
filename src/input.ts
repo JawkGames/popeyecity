@@ -14,9 +14,9 @@ function move(e:PointerEvent){if(e.pointerId!==id)return
  x=a/n;y=b/n;$('i').style.translate=x*58+'% '+y*58+'%'}
 pad.onpointermove=move
 pad.onlostpointercapture=e=>{if(id===e.pointerId){x=y=0;id=-1;$('i').style.translate='0 0'}}
-;['Hit','Kick','Jump','Burst','Guard','Ⅱ'].forEach((label,i)=>{
- const b=document.createElement('button'),key='jkluig'[i]
- b.textContent=label;b.style.right=[3,12,3,12,21,2][i]+'%';b.style.bottom=[5,4,21,20,5,83][i]+'%'
+;['Hit','Kick','Jump','Burst','Guard','Ⅱ','Grab'].forEach((label,i)=>{
+ const b=document.createElement('button'),key='jklui g'[i]
+ b.textContent=label;b.style.right=[3,12,3,12,21,2,21][i]+'%';b.style.bottom=[5,4,21,20,5,83,20][i]+'%'
  b.onpointerdown=e=>{if(i===5){pause();return}b.setPointerCapture(e.pointerId);keys.add(key);b.classList.add('down')}
  b.onlostpointercapture=()=>{keys.delete(key);b.classList.remove('down')}
  $('#actions').append(b)

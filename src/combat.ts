@@ -1,3 +1,5 @@
+import poses from './animations.json'
+import {items} from './items'
 import {axes,held} from './input'
 type Stage={title:string,boss:string,story:string,taunt:string,roster:number[],hazard:string}
 const files=import.meta.glob<Stage>('./stages/*.json',{eager:true,import:'default'})
@@ -25,6 +27,8 @@ export class Fight{
  enemies:Unit[]=[];loot:Unit[]=[];shots:Unit[]=[]
  effects:{x:number,y:number,msg:string,t:number}[]=[]
  time=0;energy=50;chain=0;combo=0;air=0;hit=0;freeze=0;guard=false;slow=0;gear=0;revived=false;hazard=4;target=0;beat=0;earned=0
+ item=items[0];rage=0;dodge=0;grab=0;counter=0
+ heldEnemy?:Unit
  constructor(){this.spawn()}
  spawn(){
  const l=this.level,w=this.wave,boss=w===2
@@ -38,49 +42,69 @@ export class Fight{
  pop(u:Unit,msg:string){this.effects.push({x:u.x,y:u.y-120,msg,t:.52})}
  damage(n:number){
  const h=this.hero
- if(h.flash>0||this.air>.19&&this.air<.52)return
- const d=Math.round(n*[.65,1,1.4][save.mode]*(this.guard?.2:1))
+ if(this.dodge>.58||h.flash>0||this.air>.19&&this.air<.52)return
+ if(this.guard)this.counter=.5
+ const d=Math.round(n*(this.rage>0?.55:1)*(this.gear&&this.item.art==="w12"?.65:1)*[.65,1,1.4][save.mode]*(this.guard?.2:1))
  h.hp-=d;h.flash=.58;this.pop(h,'−'+d);tone(97,.2,.15)
  if(h.hp<=0&&save.med){save.med--;persist();h.hp=h.max*.5;this.pop(h,'+ HP')}
  }
  attack(kick:boolean,burst:boolean){
  const h=this.hero
- if(burst)this.energy-=50
- h.cd=burst?.52:kick?.39:.24;this.hit=h.cd*.68;h.art=kick?'k3':'k2'
- const reach=burst?320:this.gear?185:kick?155:128
+ const ultimate=burst&&this.energy>=100&&save.open>=4
+ const upper=burst&&this.air>0&&save.open>=1
+ if(ultimate)this.rage=8+save.power
+ if(burst)this.energy-=ultimate?100:50
+ h.cd=burst?.52:kick?.39:.24;if(this.gear&&!burst&&!kick)h.cd*=this.item.delay;this.hit=h.cd*.68;h.art=upper?poses.upper:burst?poses.spin:kick?this.air?poses.airKick:'k3':'k2'
+ const reach=burst?320:this.gear&&!kick?this.item.reach:kick?155:128
  const near=this.enemies.filter(e=>Math.abs(h.y-e.y)<61).sort((a,b)=>Math.abs(h.x-a.x)-Math.abs(h.x-b.x))[0]
  if(near&&Math.abs(h.x-near.x)<reach)h.face=Math.sign(near.x-h.x)||1
  tone(220)
- if(burst){this.pop(h,'HURRICANE!');h.flash=.55}
+ if(burst){this.pop(h,ultimate?'FINAL STAND!':upper?'UPPERCUT!':'HURRICANE!');h.flash=.55}
  for(const e of [...this.enemies,...this.loot]){
  const dx=e.x-h.x
  if(e.id< -2||Math.abs(dx)>reach||Math.abs(h.y-e.y)>(burst?175:60)||!burst&&dx*h.face< -36)continue
- if(e.id===-2){e.id=-3;e.art=this.gear?'c24':'c23';this.gear+=6;this.pop(e,'+6 POWER');continue}
+ if(e.id===-2){e.id=-3;e.art=this.gear?'c24':'c23';this.item=items[(this.level*3+this.wave+(e.x>600?5:0))%16];this.gear=this.item.uses+1;this.pop(e,this.item.name);continue}
  this.chain=this.combo>0?this.chain+1:1;this.combo=1.05;save.best=Math.max(this.chain,save.best)
- const dmg=Math.round((burst?46:kick?21:12)*(1+save.str*.13)*(this.air>0?1.3:1)*(this.gear?1.35:1)*(this.chain%3===0?1.45:1)*(e.id===13&&!kick&&!burst?.35:1))
+ const dmg=Math.round((upper?68:burst?46:kick?21:12)*(1+save.str*.13)*(this.air>0?1.3:1)*(this.gear&&!kick?this.item.strength:1)*(this.rage>0?1.65:1)*(this.counter>0?2:1)*(this.chain%3===0?1.45:1)*(e.id===13&&!kick&&!burst?.35:1))
  if(!burst)this.energy=Math.min(100,this.energy+8+save.power*2)
- e.hp-=dmg;e.flash=.15;e.x=clamp(e.x+(Math.sign(dx)||1)*(burst?136:kick?53:18),40,920)
+ e.hp-=dmg;e.flash=.15;e.x=clamp(e.x+(Math.sign(dx)||1)*(this.rage>0?160:burst?136:kick?53:18),40,920)
  if(e.id<24&&(burst||kick&&this.chain%3===0)){e.warn=0;e.cd=.36}
  this.pop(e,e.hp<=0?'KO!':String(dmg));tone(135,.2,.24);this.freeze=.046
  if(e.hp<=0){this.earned+=5;this.loot.push(new Unit(e.x,e.y,-3,1,'c23'))}
  }
- if(this.gear)this.gear--
+ this.counter=0;if(this.gear&&!kick&&!burst)this.gear--
  this.enemies=this.enemies.filter(e=>e.hp>0)
  }
  step(dt:number){
  if(this.freeze>0){this.freeze-=dt;return}
- const h=this.hero;this.time+=dt;this.combo-=dt;this.slow-=dt;this.hazard-=dt
+ const h=this.hero;this.time+=dt;this.grab-=dt;this.counter-=dt;this.rage-=dt;this.dodge-=dt;this.combo-=dt;this.slow-=dt;this.hazard-=dt
  if(this.time>this.beat){this.beat+=.28;tone([147,220,294,330,196,247,220,165][Math.floor(this.beat/.28)%8]*(1+this.level*.035),.22,.027)}
  this.effects=this.effects.filter(p=>(p.t-=dt)>0)
  h.flash-=dt;h.cd-=dt;this.hit-=dt;this.air=Math.max(0,this.air-dt)
  this.guard=held('i')
  if(held('l')&&!this.air&&!this.guard)this.air=.58
- const [a,b]=axes(),speed=(this.guard?95:this.slow>0?135:268)*dt/Math.max(1,Math.hypot(a,b))
+ const [a,b]=axes()
+ if(this.guard&&a&&this.dodge<=0)this.dodge=.8
+ const speed=(this.dodge>.58?6:this.rage>0?1.33:1)*(this.guard?95:this.slow>0?135:268)*dt/Math.max(1,Math.hypot(a,b))
  h.x=clamp(h.x+a*speed+(this.level===8?Math.sin(this.time)*dt*60:0),40,920)
  h.y=clamp(h.y+b*speed*.64,313,469)
  if(a)h.face=Math.sign(a)
- if(this.hit<=0)h.art=h.flash>.4?'k4':this.air||((a||b)&&this.time% .3<.17)?'k1':'k0'
- if(h.cd<=0&&!this.guard&&(held('j')||held('k')||held('u')&&this.energy>=50))this.attack(held('k'),held('u')&&this.energy>=50)
+ if(this.hit<=0)h.art=h.flash>.4?'k4':this.guard?poses.guard:this.air?poses.jump[3-Math.floor(this.air*6)]:(a||b)?poses.run[Math.floor(this.time*11)%4]:'k0'
+ if(held('g')&&this.grab<=0){
+ this.heldEnemy=this.enemies.find(e=>e.id<24&&Math.hypot(e.x-h.x,e.y-h.y)<95)
+ if(this.heldEnemy)this.grab=.52
+ }
+ const carried=this.heldEnemy
+ if(carried){h.art=poses.throw;
+ carried.x=h.x;carried.y=h.y-97;carried.warn=0;carried.cd=.8;carried.flash=.04
+ if(this.grab<.22){
+ carried.x=clamp(h.x+h.face*205,40,920);carried.y=h.y
+ for(const e of this.enemies)if(Math.hypot(e.x-carried.x,e.y-carried.y)<115){e.hp-=30;this.pop(e,'SLAM!')}
+ this.enemies=this.enemies.filter(e=>e.hp>0)
+ this.heldEnemy=undefined;this.grab=.84;tone(98)
+ }
+ }
+ if(!carried&&h.cd<=0&&!this.guard&&(held('j')||held('k')||held('u')&&this.energy>=50))this.attack(held('k'),held('u')&&this.energy>=50)
  this.loot=this.loot.filter(e=>{
  if(e.id===-2||Math.hypot(e.x-h.x,e.y-h.y)>53)return true
  if(e.art==='c24')h.hp=Math.min(h.max,h.hp+32);else this.earned+=4
@@ -90,6 +114,7 @@ export class Fight{
  if(Math.abs(this.target-h.x)<48+this.level*3){this.damage(10+this.level);if(this.level===6)this.slow=2}
  this.target=0;this.hazard=5-this.level*.18}
  for(const e of this.enemies){
+ if(e===this.heldEnemy)continue
  const dx=h.x-e.x,dy=h.y-e.y,id=e.id,boss=id>=24,elite=e.max>90&&!boss,fast=boss&&e.hp<e.max/2
  e.cd-=dt;e.flash-=dt;e.move-=dt
  if(e.warn>0){

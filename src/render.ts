@@ -1,11 +1,11 @@
 import {Fight,Unit,save} from './combat'
 const frames:Record<string,HTMLCanvasElement>={}
 export function atlas(img:HTMLImageElement,key:string){
- const bg=key==='b',w=Math.floor(img.width/5),h=Math.floor(img.height/(bg?2:5))
- for(let i=0;i<(bg?10:25);i++){
+ const bg=key==='b',cols='wm'.includes(key)?4:5,w=Math.floor(img.width/cols),h=Math.floor(img.height/(bg?2:cols))
+ for(let i=0;i<(bg?10:cols*cols);i++){
  const c=document.createElement('canvas');c.width=w;c.height=h
  const ctx=c.getContext('2d')!
- ctx.drawImage(img,-Math.round(i%5*img.width/5),-Math.floor(i/5)*h)
+ ctx.drawImage(img,-Math.round(i%cols*img.width/cols),-Math.floor(i/cols)*h)
  if(!bg){
  const pixels=ctx.getImageData(0,0,w,h),d=pixels.data
  // Flood from the outside to keep eyes and white costume details opaque.
@@ -37,6 +37,8 @@ export function draw(c:CanvasRenderingContext2D,f:Fight|undefined,t:number,playi
  if(u.flash>0&&Math.floor(u.flash*25)%2)c.globalAlpha=.52
  const bounce=Math.sin(t*6+u.x*.055)*size*.018
  c.drawImage(frames[u.art],-size/2+(u.move>0?29:0),-size+bounce,size,size-bounce)
+ if(f&&u===f.hero&&f.gear){
+ c.translate(32,-70);c.rotate(f.hit>0?.63:-.5);c.drawImage(frames[f.item.art],-10,-68,86,86)}
  c.restore()}
  if(!playing){actor(new Unit(706,498,-1,1,art),398);c.restore();return}
  if(!f){c.restore();return}
@@ -46,9 +48,9 @@ export function draw(c:CanvasRenderingContext2D,f:Fight|undefined,t:number,playi
  actor(u,u===h?144:u.id>=24?196:u.id>=0?132:u.id===-2?78:44,u===h?Math.sin(f.air/.58*Math.PI)*110:0)
  for(const p of f.effects)text(p.msg,p.x,p.y-(.52-p.t)*100,27,'#ffdc38','center')
  text('KIT  /  '+Math.ceil(h.hp)+' HP',22,30);bar(24,41,216,h.hp/h.max,'#41efb4');bar(24,60,216,f.energy/100,'#ffc43a')
- text('◈ '+(save.cash+f.earned)+'   '+(f.gear?'⚡ ×'+f.gear:''),24,96)
+ text('◈ '+(save.cash+f.earned)+'   '+(f.gear?f.item.name+' ×'+f.gear:''),24,96)
  text((level+1)+'   /   '+(f.wave===2?f.stage.boss:f.stage.title).toUpperCase(),490,32,21,'#ffdb64','center')
  text('◆ '.repeat(f.wave+1),490,58,17,'#fff','center')
  if(f.combo>0&&f.chain>1)text('×'+f.chain+' COMBO',787,49,25,'#ffcf27','center')
- if(f.guard)text('GUARD',h.x,h.y-155,18,'#66ffff','center')
+ if(f.rage>0)text('★ '+Math.ceil(f.rage),270,65,24,'#ffcd11');if(f.guard)text('GUARD',h.x,h.y-155,18,'#66ffff','center')
  c.restore()}
