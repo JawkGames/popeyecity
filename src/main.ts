@@ -72,3 +72,4 @@ class Harbor extends Phaser.Scene{
  draw(this.surface.context,f,t/1000,!!menu.hidden,level,art);this.surface.refresh()
  }}
 new Phaser.Game({type:Phaser.AUTO,width:1920,height:1080,parent:'game',scene:Harbor,audio:{noAudio:true},banner:false})
+if(import.meta.env.PROD&&!native&&'serviceWorker' in navigator)void navigator.serviceWorker.register('./sw.js').catch(console.warn)
