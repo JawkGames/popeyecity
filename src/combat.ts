@@ -129,7 +129,7 @@ export class Fight {
       new Unit(810, 330, -2, 1, "c22"),
     ];
     this.enemies = (
-      boss ? [24 + l] : this.stage.roster.slice(w, w + 2 + Number(l > 1))
+      boss ? [24 + l] : this.stage.roster.slice(w, w + 2 + Number(l > 1 || w === 1))
     ).map((id, i) => {
       const elite = !boss && w === 1 && i === 0 && l >= 2;
       const hp = boss
