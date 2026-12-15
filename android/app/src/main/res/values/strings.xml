@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Harbor Rampage</string>
+    <string name="title_activity_main">Harbor Rampage</string>
+    <string name="package_name">games.jawk.harbor</string>
+    <string name="custom_url_scheme">games.jawk.harbor</string>
+</resources>
