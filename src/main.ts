@@ -1,3 +1,5 @@
+import {translate,language} from './i18n'
+const tr=(v:string)=>translate(v,s.lang)
 import Phaser from 'phaser'
 import {App} from '@capacitor/app'
 import {native,ad} from './ads'
@@ -10,21 +12,21 @@ let f:Fight|undefined,level=s.stage,art='k0',locked=false
 type Option=[string,()=>unknown]
 function page(title:string,desc:string,buttons:Option[],label='JAWK   ★   ANCHOR BAY',portrait='k0'){
  reset();art=portrait;deck.hidden=true;menu.hidden=false
- menu.innerHTML='<b>'+label+'</b>'+(title?'<h2>'+title+'</h2>':'<h1>Harbor<em>Rampage</em></h1>')+'<p>'+desc+'</p><nav></nav>'
- for(const [name,fn] of buttons){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(!locked){tone(550);fn()}};menu.querySelector('nav')!.append(b)}
+ menu.innerHTML='<b>'+label+'</b>'+(title?'<h2>'+tr(title)+'</h2>':'<h1>Harbor<em>Rampage</em></h1>')+'<p>'+desc+'</p><nav></nav>'
+ for(const [name,fn] of buttons){const b=document.createElement('button');b.textContent=tr(name);b.onclick=()=>{if(!locked){tone(550);fn()}};menu.querySelector('nav')!.append(b)}
 }
 function home(){
  level=s.stage
  page('','',[ [s.wave?'Continue':'Start',()=>s.wave?start():intro()],['Districts',map],['Shop',shop],['Options',settings],['Guide',guide],['Records',records] ])
 }
 function records(){page('Logbook','XP '+s.xp+' • Best combo ×'+s.best+'<br>'+[s.best>=10?'★ Combo captain':'☆ Chain 10 hits',s.wins?'★ First victory':'☆ Win a district',s.wins===1023?'★ Bay legend':'☆ Clear all districts'].join('<br>'),[['Back',home],['Credits',credits]])}
-function settings(){page('Options','',[[['Easy','Normal','Hard'][s.mode],()=>{s.mode=(s.mode+1)%3;persist();settings()}],['Sound '+(s.sound?'ON':'OFF'),()=>{s.sound=!s.sound;persist();settings()}],['Back',home]])}
+function settings(){page('Options','',[[['Easy','Normal','Hard'][s.mode],()=>{s.mode=(s.mode+1)%3;persist();settings()}],[tr('Sound')+' '+(s.sound?'ON':'OFF'),()=>{s.sound=!s.sound;persist();settings()}],[tr('Language')+' '+s.lang,()=>{s.lang=language(s.lang);persist();settings()}],['Back',home]])}
 function guide(){page('How to play','Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. U spends 50 energy on a hurricane. Esc pauses.<br><br>Break crates for powered hits. Walk over loot. Dodge red lanes and attack when you see !',[['Back',home]],'FIELD NOTES','k3')}
 function map(){page('Anchor Bay','', [['Back',home],...stages.slice(0,s.open+1).map((_,i):Option=>[(s.wins>>i&1?'★ ':'')+(i+1),()=>intro(i)])],s.open+1+' / 10   DISTRICTS')}
 function intro(i=s.open){level=i;page(stages[i].title,stages[i].story,[['Fight',()=>{s.stage=i;s.wave=0;persist();start()}],['Back',home]],'CHAPTER  '+(i+1)+'   /   10','k1')}
 function start(){level=s.stage;f=new Fight();if(f.wave===2)boss();else play()}
 function boss(){page(stages[level].boss,'“'+stages[level].taunt+'”',[['Showdown',play]],'IRON ANCHOR   /   COMMANDER','k'+(15+level))}
-function play(){reset();menu.hidden=true;deck.hidden=false}
+function play(){document.querySelectorAll('#actions button').forEach((b,i)=>b.textContent=tr(['Hit','Kick','Jump','Burst','Guard','Ⅱ'][i])); reset();menu.hidden=true;deck.hidden=false}
 function pause(){if(!menu.hidden)return;page('Paused',stages[level].title,[['Resume',play],['Checkpoint',start],['Home',home]])}
 function shop(msg=''){
  const items:Option[]=[]
