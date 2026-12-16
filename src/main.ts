@@ -115,8 +115,8 @@ function guide() {
   page(
     "How to play",
     s.lang === "tr"
-      ? "WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, U özel güç. Esc oyunu duraklatır.<br><br>10 grubu yen, ardından bölüm lideriyle dövüş. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle."
-      : "Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Move right after each fight. Beat 10 groups to reach the boss. Dodge red lanes and attack when you see !",
+      ? "WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, U özel güç. Esc oyunu duraklatır.<br><br>10 grubu yen, ardından bölüm lideriyle dövüş. Ok çıkınca sağa ilerle."
+      : "Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Move right after each fight. Beat 10 groups to reach the boss. Attack when you see !",
     [["Back", home]],
     "FIELD NOTES",
     "k3",

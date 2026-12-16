@@ -60,11 +60,6 @@ export function draw(
   }
   const h = f.hero;
   if (f.moving) text(save.lang === "tr" ? "İLERİ ➜" : "GO  ➜", 785, 212, 37, "#ffdc38");
-  if (f.target) {
-    c.fillStyle = "#fc341964";
-    c.fillRect(f.target - 48 - level * 3, 265, 96 + level * 6, 275);
-    text(f.stage.hazard.toUpperCase(), f.target, 285, 20, "#ffca23", "center");
-  }
   for (const u of [h, ...f.enemies].sort((a, b) => a.y - b.y))
     actor(
       u,

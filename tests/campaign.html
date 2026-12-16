@@ -20,6 +20,12 @@
     for (let i = 0; i < 10; i++) {
       save.stage = i;
       save.wave = 0;
+      reset();
+      const idle = new Fight();
+      idle.enemies.forEach((e) => (e.cd = 60));
+      for (let frame = 0; frame < 720; frame++) idle.step(1 / 60);
+      if (idle.hero.hp !== idle.hero.max)
+        throw Error("Unexpected environmental damage");
       const fight = new Fight();
       const seen = new Set();
       let result;
@@ -49,11 +55,7 @@
           dispatchEvent(new KeyboardEvent("keydown", { key: k }));
         if (Math.abs(dx) > 110) key(dx > 0 ? "d" : "a");
         if (Math.abs(dy) > 25) key(dy > 0 ? "s" : "w");
-        if (
-          fight.target ||
-          fight.enemies.some((e) => e.warn > 0 && e.warn < 0.35)
-        )
-          key("l");
+        if (fight.enemies.some((e) => e.warn > 0 && e.warn < 0.35)) key("l");
         key(fight.energy >= 50 && Math.abs(dx) < 300 ? "u" : "k");
         result = fight.step(1 / 60);
         if (result === "won" || result === "lost") break;

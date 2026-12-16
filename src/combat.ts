@@ -7,7 +7,6 @@ type Stage = {
   story: string;
   taunt: string;
   roster: number[];
-  hazard: string;
 };
 const files = import.meta.glob<Stage>("./stages/*.json", {
   eager: true,
@@ -100,10 +99,7 @@ export class Fight {
   air = 0;
   hit = 0;
   guard = false;
-  slow = 0;
   revived = false;
-  hazard = 4;
-  target = 0;
   beat = 0;
   earned = 0;
   // Checkpoints use the same world coordinate as uninterrupted play.
@@ -253,8 +249,6 @@ export class Fight {
     this.rage -= dt;
     this.dodge -= dt;
     this.combo -= dt;
-    this.slow -= dt;
-    if (!this.moving) this.hazard -= dt;
     if (this.time > this.beat) {
       this.beat += 0.28;
       tone(
@@ -279,7 +273,7 @@ export class Fight {
     h.running = h.stride >= 0.32 && Math.hypot(a, b) > 0.68;
     const speed =
       ((this.dodge > 0.58 ? 6 : this.rage > 0 ? 1.33 : 1) *
-        (this.guard ? 95 : this.slow > 0 ? 135 : h.running ? 268 : 154) *
+        (this.guard ? 95 : h.running ? 268 : 154) *
         dt) /
       Math.max(1, Math.hypot(a, b));
     const forward = a * speed;
@@ -329,15 +323,6 @@ export class Fight {
       (held("j") || held("k") || (held("u") && this.energy >= 50))
     )
       this.attack(held("k"), held("u") && this.energy >= 50);
-    if (this.hazard < 1 && !this.target) this.target = h.x;
-    if (this.hazard <= 0) {
-      if (Math.abs(this.target - h.x) < 48 + this.level * 3) {
-        this.damage(10 + this.level);
-        if (this.level === 6) this.slow = 2;
-      }
-      this.target = 0;
-      this.hazard = 5 - this.level * 0.18;
-    }
     for (const e of this.enemies) {
       const dx = h.x - e.x,
         dy = h.y - e.y,
@@ -411,8 +396,6 @@ export class Fight {
       this.moving = true;
       this.hit = 0;
       h.art = "k0";
-      this.target = 0;
-      this.hazard = 4;
     }
   }
 }
