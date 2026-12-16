@@ -25,3 +25,9 @@ Commanders and elite encounters share the five enemy sheets. Run `node tests/fig
 ## Layered world
 
 All thirty WebP images in public/world were generated separately using OpenAI image generation, then encoded for the web. Each district has one distant panorama (vista), one standalone transparent structure (house) and one continuous floor texture (road). The structure palette mixes neighboring themes. Rendering uses deterministic segment positions, so each checkpoint returns to the same arrangement. World coordinates move only between fights. No camera noise or recoil is applied.
+
+## Sound
+
+Jawk supplied [popeyefighter audio](https://github.com/JawkGames/popeyefighter/tree/264dd7644c84ae7a9ff65edfee8abab945b20e91/www/ses) for reuse. The source project's www/js/ses.js describes the nine numbered stage tracks and boss loop as OpenGameArt CC0. Independent clearance of recordings is pending.
+
+Run `python scripts/mix.py /path/to/popeyefighter/www/ses` to reproduce src/combat.mp3 and src/cues.json. The bank includes trimmed punch, kick, swing, jump, landing, footstep and enemy knockout variations plus synthesized guard, heavy hit and burst cues. Music files in public/music retain their original names.
