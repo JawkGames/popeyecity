@@ -60,6 +60,8 @@ export function tone(freq: number, duration = 0.12, vol = 0.055) {
   o.stop(t + duration);
 }
 export class Unit {
+  stride = 0;
+  running = false;
   face = 1;
   flash = 0;
   cd = 0;
@@ -140,13 +142,7 @@ export class Fight {
         340 + i * 57,
         id,
         hp,
-        boss
-          ? "k" + (15 + l)
-          : elite
-            ? "c" + (12 + l)
-            : id < 10
-              ? "k" + (5 + id)
-              : "c" + (id - 10),
+        "enemy",
       );
       e.face = i === 1 ? 1 : -1;
       e.cd = 0.5 + i * 0.3;
@@ -312,9 +308,11 @@ export class Fight {
     if (held("l") && !this.air && !this.guard) this.air = 0.58;
     const [a, b] = axes();
     if (this.guard && a && this.dodge <= 0) this.dodge = 0.8;
+    h.stride = a || b ? h.stride + dt : 0;
+    h.running = h.stride >= 0.32 && Math.hypot(a, b) > 0.68;
     const speed =
       ((this.dodge > 0.58 ? 6 : this.rage > 0 ? 1.33 : 1) *
-        (this.guard ? 95 : this.slow > 0 ? 135 : 268) *
+        (this.guard ? 95 : this.slow > 0 ? 135 : h.running ? 268 : 154) *
         dt) /
       Math.max(1, Math.hypot(a, b));
     h.x = clamp(
@@ -411,6 +409,9 @@ export class Fight {
       e.cd -= dt;
       e.flash -= dt;
       e.move -= dt;
+      const previousX = e.x, previousY = e.y;
+      const stride = e.stride;
+      e.stride = 0;
       if (e.warn > 0) {
         e.warn -= dt;
         if (e.warn <= 0) {
@@ -455,13 +456,16 @@ export class Fight {
                 : 0;
       const range = [90, 470, 245, 145][e.pattern],
         s = dt * (86 + (id % 7) * 10 + (fast || elite ? 54 : 0));
-      if (e.flash > 0 && !boss) continue;
-      if (Math.abs(dy) > 26) e.y += Math.sign(dy) * s * 0.78;
-      if (Math.abs(dx) > range) e.x += e.face * s;
+      if ((e.flash > 0 && !boss) || e.move > 0) continue;
+      e.running = Math.abs(dx) > range + 140 || fast;
+      const pace = e.running ? 1.32 : 1;
+      if (Math.abs(dy) > 26) e.y += Math.sign(dy) * s * pace * 0.78;
+      if (Math.abs(dx) > range) e.x += e.face * s * pace;
       else if (Math.abs(dy) < 40 && e.cd <= 0) {
         e.warn = fast ? 0.32 : 0.54;
         e.turn++;
       } else if (id === 6 && e.cd > 0.2) e.x = clamp(e.x - e.face * s, 40, 920);
+      if (previousX !== e.x || previousY !== e.y) e.stride = stride + dt;
     }
     this.shots = this.shots.filter((p) => {
       p.x += dt * p.hp;

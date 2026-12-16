@@ -1,3 +1,4 @@
+import { loadFighters, prepareFighters } from "./fighters.js";
 import { story } from "./story";
 import turkish from "./tr.json";
 import { translate, language } from "./i18n";
@@ -304,11 +305,13 @@ function credits() {
 class Harbor extends Phaser.Scene {
   surface!: Phaser.Textures.CanvasTexture;
   preload() {
-    for (const file of ["bay", "kit", "crew", "weapons", "moves"])
+    loadFighters(this);
+    for (const file of ["bay", "crew", "weapons"])
       this.load.image(file[0], file + ".png");
   }
   create() {
-    for (const k of ["b", "k", "c", "w", "m"])
+    prepareFighters(this);
+    for (const k of ["b", "c", "w"])
       atlas(this.textures.get(k).getSourceImage() as HTMLImageElement, k);
     this.surface = this.textures.createCanvas("screen", 1920, 1080)!;
     this.add.image(0, 0, "screen").setOrigin(0);

@@ -1,3 +1,4 @@
+import { paintFighter } from "./fighters.js";
 import { Fight, Unit, save } from "./combat";
 const frames: Record<string, HTMLCanvasElement> = {};
 export function atlas(img: HTMLImageElement, key: string) {
@@ -89,16 +90,8 @@ export function draw(
       if (u.warn > 0) text("!", 0, -size - 24, 40, "#ffbe19", "center");
     }
     c.scale(u.face, 1);
-    c.rotate(u.warn > 0 ? -0.13 : u.move > 0 ? 0.22 : 0);
-    if (u.flash > 0 && Math.floor(u.flash * 25) % 2) c.globalAlpha = 0.52;
-    const bounce = Math.sin(t * 6 + u.x * 0.055) * size * 0.018;
-    c.drawImage(
-      frames[u.art],
-      -size / 2 + (u.move > 0 ? 29 : 0),
-      -size + bounce,
-      size,
-      size - bounce,
-    );
+    if (!paintFighter(c, u, size, playing ? f : undefined, t))
+      c.drawImage(frames[u.art], -size / 2, -size, size, size);
     if (f && u === f.hero && f.gear) {
       c.translate(32, -70);
       c.rotate(f.hit > 0 ? 0.63 : -0.5);
