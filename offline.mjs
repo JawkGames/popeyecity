@@ -5,7 +5,7 @@ const files = [
   "index.html",
   "icon.png",
   "story.png",
-  ...["world", "fighters"].flatMap((folder) =>
+  ...["world", "fighters", "music"].flatMap((folder) =>
     readdirSync(output + "/" + folder).map((file) => folder + "/" + file),
   ),
   ...readdirSync(output + "/assets").map((f) => "assets/" + f),

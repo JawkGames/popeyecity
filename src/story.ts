@@ -1,4 +1,5 @@
-import { tone, save } from "./combat";
+import { tone } from "./audio";
+import { save } from "./combat";
 export function story(end: boolean, done: () => void) {
   const frame = document.createElement("div");
   frame.className = "film";

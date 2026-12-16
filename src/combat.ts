@@ -1,3 +1,4 @@
+import { effect } from "./audio";
 import poses from "./animations.json";
 export const BOSS_WAVE = 10;
 import { axes, held } from "./input";
@@ -41,23 +42,6 @@ export function persist() {
 }
 export const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
-let audio: AudioContext;
-export function tone(freq: number, duration = 0.12, vol = 0.055) {
-  if (!save.sound) return;
-  audio ??= new AudioContext();
-  if (audio.state === "suspended") void audio.resume();
-  const o = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime;
-  o.type = "triangle";
-  o.frequency.value = freq;
-  o.frequency.exponentialRampToValueAtTime(freq * 0.52, t + duration);
-  g.gain.value = vol;
-  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-  o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(t + duration);
-}
 export class Unit {
   stride = 0;
   running = false;
@@ -100,7 +84,7 @@ export class Fight {
   hit = 0;
   guard = false;
   revived = false;
-  beat = 0;
+  nextStep = 0;
   earned = 0;
   // Checkpoints use the same world coordinate as uninterrupted play.
   scroll = this.wave * 960;
@@ -142,7 +126,7 @@ export class Fight {
   pop(u: Unit, msg: string) {
     this.effects.push({ x: u.x, y: u.y - 120, msg, t: 0.52 });
   }
-  damage(n: number) {
+  damage(n: number, enemy: Unit) {
     const h = this.hero;
     if (
       this.dodge > 0.58 ||
@@ -160,7 +144,18 @@ export class Fight {
     h.hp -= d;
     h.flash = 0.58;
     this.pop(h, "−" + d);
-    tone(97, 0.2, 0.15);
+    effect(
+      this.guard
+        ? "guard"
+        : enemy.id >= 24
+          ? "heavy"
+          : enemy.pattern === 3
+            ? "kick"
+            : "punch",
+      0.7,
+      enemy.id === 7 ? 0.75 : 0.88,
+      (enemy.x - 480) / 700,
+    );
     if (h.hp <= 0 && save.med) {
       save.med--;
       persist();
@@ -191,7 +186,8 @@ export class Fight {
       .sort((a, b) => Math.abs(h.x - a.x) - Math.abs(h.x - b.x))[0];
     if (near && Math.abs(h.x - near.x) < reach)
       h.face = Math.sign(near.x - h.x) || 1;
-    tone(220);
+    effect(burst ? "burst" : "whoosh", burst ? 0.82 : 0.27, kick ? 0.9 : 1.15);
+    let contact = false;
     if (burst) {
       this.pop(
         h,
@@ -234,9 +230,30 @@ export class Fight {
         e.cd = 0.36;
       }
       this.pop(e, e.hp <= 0 ? "KO!" : String(dmg));
-      tone(135, 0.2, 0.24);
+      if (!contact) {
+        effect(
+          burst || this.chain % 3 === 0 ? "heavy" : kick ? "kick" : "punch",
+          0.82,
+          1,
+          (e.x - 480) / 700,
+        );
+        contact = true;
+      }
       if (e.hp <= 0) {
         this.earned += 5;
+        const voice =
+          e.id >= 24
+            ? "olum_b"
+            : e.id === 7
+              ? "olum_h"
+              : e.id === 4
+                ? "olum_f"
+                : e.id === 6
+                  ? "olum_k"
+                  : e.id === 2
+                    ? "olum_m"
+                    : "olum_p";
+        effect(voice, 0.42, e.id >= 24 ? 0.83 : 1, (e.x - 480) / 700);
       }
     }
     this.counter = 0;
@@ -249,24 +266,17 @@ export class Fight {
     this.rage -= dt;
     this.dodge -= dt;
     this.combo -= dt;
-    if (this.time > this.beat) {
-      this.beat += 0.28;
-      tone(
-        [147, 220, 294, 330, 196, 247, 220, 165][
-          Math.floor(this.beat / 0.28) % 8
-        ] *
-          (1 + this.level * 0.035),
-        0.22,
-        0.027,
-      );
-    }
     this.effects = this.effects.filter((p) => (p.t -= dt) > 0);
     h.flash -= dt;
     h.cd -= dt;
     this.hit -= dt;
+    if (this.air > 0 && this.air <= dt) effect("inis", 0.31);
     this.air = Math.max(0, this.air - dt);
     this.guard = held("i");
-    if (held("l") && !this.air && !this.guard) this.air = 0.58;
+    if (held("l") && !this.air && !this.guard) {
+      this.air = 0.58;
+      effect("jump", 0.29);
+    }
     const [a, b] = axes();
     if (this.guard && a && this.dodge <= 0) this.dodge = 0.8;
     h.stride = a || b ? h.stride + dt : 0;
@@ -276,6 +286,14 @@ export class Fight {
         (this.guard ? 95 : h.running ? 268 : 154) *
         dt) /
       Math.max(1, Math.hypot(a, b));
+    if (h.stride > 0 && !this.air && this.time >= this.nextStep) {
+      effect(
+        this.level === 6 ? "stepsnow" : "woodfoot",
+        0.13,
+        h.running ? 1.08 : 0.95,
+      );
+      this.nextStep = this.time + (h.running ? 0.205 : 0.33);
+    }
     const forward = a * speed;
     h.y = clamp(h.y + b * speed * 0.64, 313, 469);
     if (Math.abs(a) > 0.04) h.face = Math.sign(a);
@@ -340,6 +358,12 @@ export class Fight {
       if (e.warn > 0) {
         e.warn -= dt;
         if (e.warn <= 0) {
+          effect(
+            "whoosh",
+            0.21,
+            boss ? 0.65 : id === 6 ? 1.27 : 0.93,
+            (e.x - 480) / 700,
+          );
           e.move = 0.23;
           e.cd = fast || elite ? 0.54 : 1.14;
           if (e.pattern === 2) {
@@ -351,7 +375,7 @@ export class Fight {
             Math.abs(h.x - e.x) < radius &&
             Math.abs(dy) < (e.pattern === 3 ? 80 : 50)
           )
-            this.damage(boss ? 19 : 8 + (id % 6));
+            this.damage(boss ? 19 : 8 + (id % 6), e);
         }
         continue;
       }

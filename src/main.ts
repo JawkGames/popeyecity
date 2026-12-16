@@ -1,3 +1,4 @@
+import { enableAudio, startMusic, stopMusic, tone } from "./audio";
 import { loadFighters, prepareFighters } from "./fighters.js";
 import { story } from "./story";
 import turkish from "./tr.json";
@@ -6,7 +7,7 @@ const tr = (v: string) => translate(v, s.lang);
 import Phaser from "phaser";
 import { App } from "@capacitor/app";
 import { native, ad } from "./ads";
-import { BOSS_WAVE, Fight, save as s, stages, tone, persist } from "./combat";
+import { BOSS_WAVE, Fight, save as s, stages, persist } from "./combat";
 import { ready, paintWorld } from "./world";
 import { draw } from "./render";
 import { $, input, reset } from "./input";
@@ -25,6 +26,7 @@ function page(
   label = "JAWK   ★   ANCHOR BAY",
   portrait = "k0",
 ) {
+  stopMusic();
   reset();
   art = portrait;
   deck.hidden = true;
@@ -42,6 +44,7 @@ function page(
     b.textContent = tr(name);
     b.onclick = () => {
       if (!locked) {
+        enableAudio(s.sound);
         tone(550);
         fn();
       }
@@ -96,6 +99,8 @@ function settings() {
       tr("Sound") + " " + (s.sound ? "ON" : "OFF"),
       () => {
         s.sound = !s.sound;
+        enableAudio(s.sound);
+        if (s.sound) tone(660);
         persist();
         settings();
       },
@@ -175,6 +180,7 @@ function boss() {
   );
 }
 function play() {
+  void startMusic(level, f?.wave === BOSS_WAVE);
   document
     .querySelectorAll("#actions button")
     .forEach(
@@ -315,7 +321,10 @@ class Harbor extends Phaser.Scene {
     input(pause);
     home();
     document.onvisibilitychange = () => {
-      if (document.hidden) pause();
+      if (document.hidden) {
+        pause();
+        enableAudio(false);
+      }
     };
     if (native)
       void App.addListener("backButton", () => {
