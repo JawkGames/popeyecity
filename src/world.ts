@@ -38,33 +38,22 @@ async function layer(name: string, transparent = false): Promise<Layer> {
   const w = image.naturalWidth,
     h = image.naturalHeight;
   if (!transparent) return { image, x: 0, y: 0, w, h };
-  // Measure the alpha bounds so every building stands on the same baseline.
-  const probe = document.createElement("canvas");
-  probe.width = 256;
-  probe.height = 256;
-  const p = probe.getContext("2d")!;
-  p.drawImage(image, 0, 0, 256, 256);
-  const pixels = p.getImageData(0, 0, 256, 256).data;
-  let left = 255,
-    top = 255,
-    right = 0,
-    bottom = 0;
-  for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++) {
-      if (pixels[(y * 256 + x) * 4 + 3] < 90) continue;
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-    }
-  return {
-    image,
-    x: (left * w) / 256,
-    y: (top * h) / 256,
-    w: ((right - left + 1) * w) / 256,
-    h: ((bottom - top + 1) * h) / 256,
-  };
+  // Precomputed alpha bounds also work when a CDN redirects image requests.
+  const [x, y, width, height] = houseBounds[Number(name.slice(5)) - 1];
+  return { image, x, y, w: width, h: height };
 }
+const houseBounds = [
+  [46, 28, 1685, 825],
+  [51, 10, 1210, 1171],
+  [25, 30, 1489, 946],
+  [7, 7, 1523, 987],
+  [34, 31, 1481, 957],
+  [16, 12, 1486, 994],
+  [25, 57, 1486, 890],
+  [127, 30, 865, 1475],
+  [7, 9, 1526, 999],
+  [37, 4, 1459, 1011],
+];
 let failedAt = -Infinity;
 export function ready(level: number) {
   if (active === level) {
