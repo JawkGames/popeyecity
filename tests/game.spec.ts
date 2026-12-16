@@ -61,3 +61,43 @@ declare global {
     showWorld: (level: number, scroll: number) => boolean;
   }
 }
+
+test("combat audio alternates samples, mutes and switches to boss music", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:5198/tests/campaign.html");
+  await expect(page.locator("pre")).toContainText("PASS");
+  await page.mouse.click(600, 300);
+  const playback = await page.evaluate(async () => {
+    const calls: { start: number; loop: boolean; duration: number }[] = [];
+    const original = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      calls.push({
+        start: args[1] ?? 0,
+        loop: this.loop,
+        duration: this.buffer!.duration,
+      });
+      return original.apply(this, args);
+    };
+    const path = "/src/audio.ts";
+    const audio = await import(path);
+    audio.enableAudio(true);
+    await audio.startMusic(0, false);
+    for (let i = 0; i < 20 && calls.filter((x) => !x.loop).length < 2; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      audio.effect("punch");
+    }
+    audio.enableAudio(false);
+    const muted = calls.length;
+    audio.effect("kick");
+    if (calls.length !== muted) throw Error("Sound enabled while muted");
+    audio.enableAudio(true);
+    await audio.startMusic(0, true);
+    audio.stopMusic();
+    return calls;
+  });
+  const hits = playback.filter((x) => !x.loop);
+  expect(hits).toHaveLength(2);
+  expect(hits[0].start).not.toBe(hits[1].start);
+  expect(playback.filter((x) => x.loop)).toHaveLength(2);
+});
