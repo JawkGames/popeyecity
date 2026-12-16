@@ -1,5 +1,5 @@
 import { paintFighter } from "./fighters.js";
-import { Fight, Unit, save } from "./combat";
+import { BOSS_WAVE, Fight, Unit, save } from "./combat";
 const frames: Record<string, HTMLCanvasElement> = {};
 export function atlas(img: HTMLImageElement, key: string) {
   const bg = key === "b",
@@ -68,9 +68,7 @@ export function draw(
   };
   c.save();
   c.scale(2, 2);
-  if (playing && f?.freeze) c.translate(Math.random() * 6 - 3, 3);
-  const pan =
-    playing && f ? (f.hero.x + f.scroll) * 0.13 : 96 + Math.sin(t * 0.42) * 37;
+  const pan = 85;
   c.drawImage(frames["b" + level], -pan, -90, 1320, 640);
   const shade = c.createLinearGradient(0, 280, 0, 540);
   shade.addColorStop(0, "#001a3200");
@@ -90,13 +88,7 @@ export function draw(
       if (u.warn > 0) text("!", 0, -size - 24, 40, "#ffbe19", "center");
     }
     c.scale(u.face, 1);
-    if (!paintFighter(c, u, size, playing ? f : undefined, t))
-      c.drawImage(frames[u.art], -size / 2, -size, size, size);
-    if (f && u === f.hero && f.gear) {
-      c.translate(32, -70);
-      c.rotate(f.hit > 0 ? 0.63 : -0.5);
-      c.drawImage(frames[f.item.art], -10, -68, 86, 86);
-    }
+    paintFighter(c, u, size, playing ? f : undefined, t);
     c.restore();
   }
   if (!playing) {
@@ -109,53 +101,32 @@ export function draw(
     return;
   }
   const h = f.hero;
-  if (f.moving) text("GO  ➜", 785, 212 + Math.sin(t * 6) * 6, 37, "#ffdc38");
+  if (f.moving) text("GO  ➜", 785, 212, 37, "#ffdc38");
   if (f.target) {
     c.fillStyle = "#fc341964";
     c.fillRect(f.target - 48 - level * 3, 265, 96 + level * 6, 275);
     text(f.stage.hazard.toUpperCase(), f.target, 285, 20, "#ffca23", "center");
   }
-  for (const u of [...f.loot, ...f.shots, h, ...f.enemies].sort(
-    (a, b) => a.y - b.y,
-  ))
-    actor(
-      u,
-      u === h
-        ? 144
-        : u.id >= 24
-          ? 196
-          : u.id >= 0
-            ? 132
-            : u.id === -2
-              ? 78
-              : 44,
-      u === h ? Math.sin((f.air / 0.58) * Math.PI) * 110 : 0,
-    );
+  for (const u of [h, ...f.enemies].sort((a,b) => a.y - b.y))
+    actor(u,u===h?144:u.id>=24?196:132,u===h?Math.sin((f.air/.58)*Math.PI)*110:0);
   for (const p of f.effects)
     text(p.msg, p.x, p.y - (0.52 - p.t) * 100, 27, "#ffdc38", "center");
   text("KIT  /  " + Math.ceil(h.hp) + " HP", 22, 30);
   bar(24, 41, 216, h.hp / h.max, "#41efb4");
   bar(24, 60, 216, f.energy / 100, "#ffc43a");
-  text(
-    "◈ " +
-      (save.cash + f.earned) +
-      "   " +
-      (f.gear ? f.item.name + " ×" + f.gear : ""),
-    24,
-    96,
-  );
+  text("◈ " + (save.cash + f.earned),24,96);
   text(
     level +
       1 +
       "   /   " +
-      (f.wave === 2 ? f.stage.boss : f.stage.title).toUpperCase(),
+      (f.wave === BOSS_WAVE ? f.stage.boss : f.stage.title).toUpperCase(),
     490,
     32,
     21,
     "#ffdb64",
     "center",
   );
-  text("◆ ".repeat(f.wave + 1), 490, 58, 17, "#fff", "center");
+  text(f.wave === BOSS_WAVE ? "BOSS" : (save.lang === "tr" ? "GRUP  " : "WAVE  ") + (f.wave + 1) + " / " + BOSS_WAVE,490,58,17,"#fff","center");
   if (f.combo > 0 && f.chain > 1)
     text("×" + f.chain + " COMBO", 787, 49, 25, "#ffcf27", "center");
   if (f.rage > 0) text("★ " + Math.ceil(f.rage), 270, 65, 24, "#ffcd11");

@@ -6,7 +6,7 @@ const tr = (v: string) => translate(v, s.lang);
 import Phaser from "phaser";
 import { App } from "@capacitor/app";
 import { native, ad } from "./ads";
-import { Fight, save as s, stages, tone, persist } from "./combat";
+import { BOSS_WAVE, Fight, save as s, stages, tone, persist } from "./combat";
 import { atlas, draw } from "./render";
 import { $, input, reset } from "./input";
 import "./style.css";
@@ -114,8 +114,8 @@ function guide() {
   page(
     "How to play",
     s.lang === "tr"
-      ? "WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, G fırlatma, U özel güç. Esc oyunu duraklatır.<br><br>Sandıkları kır, eşyaları J ile kullan. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle."
-      : "Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. G throws foes. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Break crates for gear. Use J to swing. Walk over loot. Dodge red lanes and attack when you see !",
+      ? "WASD veya yön tuşlarıyla hareket et. J yumruk, K tekme, L zıplama, I savunma, U özel güç. Esc oyunu duraklatır.<br><br>10 grubu yen, ardından bölüm lideriyle dövüş. Kırmızı bölgelerden kaç. Ok çıkınca sağa ilerle."
+      : "Move with WASD or arrows. Hold J to punch, K to kick, L to jump, I to guard. U spends 50 energy. Jump + U unlocks after district 1. At district 5, 100 energy triggers Final Stand. Esc pauses.<br><br>Move right after each fight. Beat 10 groups to reach the boss. Dodge red lanes and attack when you see !",
     [["Back", home]],
     "FIELD NOTES",
     "k3",
@@ -161,7 +161,7 @@ function intro(i = s.open) {
 function start() {
   level = s.stage;
   f = new Fight();
-  if (f.wave === 2) boss();
+  if (f.wave === BOSS_WAVE) boss();
   else play();
 }
 function boss() {
@@ -179,7 +179,7 @@ function play() {
     .forEach(
       (b, i) =>
         (b.textContent = tr(
-          ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ", "Grab"][i],
+          ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ"][i],
         )),
     );
   reset();
@@ -306,12 +306,12 @@ class Harbor extends Phaser.Scene {
   surface!: Phaser.Textures.CanvasTexture;
   preload() {
     loadFighters(this);
-    for (const file of ["bay", "crew", "weapons"])
+    for (const file of ["bay"])
       this.load.image(file[0], file + ".png");
   }
   create() {
     prepareFighters(this);
-    for (const k of ["b", "c", "w"])
+    for (const k of ["b"])
       atlas(this.textures.get(k).getSourceImage() as HTMLImageElement, k);
     this.surface = this.textures.createCanvas("screen", 1920, 1080)!;
     this.add.image(0, 0, "screen").setOrigin(0);
@@ -330,7 +330,7 @@ class Harbor extends Phaser.Scene {
     if (menu.hidden && f) {
       const event = f.step(Math.min(dt / 1000, 0.05));
       if (event === "lost") lost();
-      if (event === "next" && f.wave === 2) boss();
+      if (event === "next" && f.wave === BOSS_WAVE) boss();
       if (event === "won") {
         won();
         if (native && level % 3 === 2) {

@@ -22,7 +22,6 @@ export function prepareFighters(scene) {
 }
 
 export function choosePose(u, fight) {
-  if (u.art === "c22" || u.id < -1) return null;
   if (!fight) {
     const boss = /^k(1[5-9]|2[0-4])$/.test(u.art);
     if (boss) return [bossLooks[Number(u.art.slice(1)) - 15], 12];
@@ -40,7 +39,6 @@ export function choosePose(u, fight) {
   } else if (!player && u.warn > 0) {
     index = u.warn > 0.2 ? 8 : 9;
   } else if (player ? u.art === 'k4' : u.flash > 0) index = 14;
-  else if (player && fight.heldEnemy) index = 9;
   else if (player && fight.guard) index = 13;
   else if (player && fight.air > 0) index = 15;
   else if (u.stride > 0) {

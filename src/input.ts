@@ -56,12 +56,12 @@ export function input(pause: () => void) {
       $("i").style.translate = "0 0";
     }
   };
-  ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ", "Grab"].forEach((label, i) => {
+  ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ"].forEach((label, i) => {
     const b = document.createElement("button"),
-      key = "jklui g"[i];
+      key = "jklui"[i];
     b.textContent = label;
-    b.style.right = [3, 12, 3, 12, 21, 2, 21][i] + "%";
-    b.style.bottom = [5, 4, 21, 20, 5, 83, 20][i] + "%";
+    b.style.right = [3, 12, 3, 12, 21, 2][i] + "%";
+    b.style.bottom = [5, 4, 21, 20, 5, 83][i] + "%";
     b.onpointerdown = (e) => {
       if (i === 5) {
         pause();
