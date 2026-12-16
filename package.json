@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build && node offline.mjs",
     "android": "npm run build && cap sync android",
-    "test": "npm run build && playwright test"
+    "test": "npm run build && playwright test",
+    "play": "tsc && vite build --outDir play --base ./ && node offline.mjs play"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.0.1",
