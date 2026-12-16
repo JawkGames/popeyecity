@@ -1,41 +1,5 @@
 import { paintFighter } from "./fighters.js";
 import { BOSS_WAVE, Fight, Unit, save } from "./combat";
-const frames: Record<string, HTMLCanvasElement> = {};
-export function atlas(img: HTMLImageElement, key: string) {
-  const bg = key === "b",
-    cols = "wm".includes(key) ? 4 : 5,
-    w = Math.floor(img.width / cols),
-    h = Math.floor(img.height / (bg ? 2 : cols));
-  for (let i = 0; i < (bg ? 10 : cols * cols); i++) {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext("2d")!;
-    ctx.drawImage(
-      img,
-      -Math.round(((i % cols) * img.width) / cols),
-      -Math.floor(i / cols) * h,
-    );
-    if (!bg) {
-      const pixels = ctx.getImageData(0, 0, w, h),
-        d = pixels.data;
-      // Flood from the outside to keep eyes and white costume details opaque.
-      const q: number[] = [];
-      for (let p = 0; p < w * h; p++)
-        if (p < w || p >= w * (h - 1) || p % w === 0 || p % w === w - 1)
-          q.push(p);
-      while (q.length) {
-        const p = q.pop()!,
-          j = 4 * p;
-        if (!d[j + 3] || Math.min(d[j], d[j + 1], d[j + 2]) < 221) continue;
-        d[j + 3] = 0;
-        q.push(p + 1, p - 1, p + w, p - w);
-      }
-      ctx.putImageData(pixels, 0, 0);
-    }
-    frames[key + i] = c;
-  }
-}
 export function draw(
   c: CanvasRenderingContext2D,
   f: Fight | undefined,
@@ -66,15 +30,9 @@ export function draw(
     c.fillStyle = color;
     c.fillRect(x, y, w * Math.max(0, v), 11);
   };
+  c.clearRect(0, 0, c.canvas.width, c.canvas.height);
   c.save();
   c.scale(2, 2);
-  const pan = 85;
-  c.drawImage(frames["b" + level], -pan, -90, 1320, 640);
-  const shade = c.createLinearGradient(0, 280, 0, 540);
-  shade.addColorStop(0, "#001a3200");
-  shade.addColorStop(1, "#081b39a9");
-  c.fillStyle = shade;
-  c.fillRect(0, 280, 960, 260);
   function actor(u: Unit, size: number, air = 0) {
     c.save();
     c.translate(u.x, u.y);
@@ -101,20 +59,24 @@ export function draw(
     return;
   }
   const h = f.hero;
-  if (f.moving) text("GO  ➜", 785, 212, 37, "#ffdc38");
+  if (f.moving) text(save.lang === "tr" ? "İLERİ ➜" : "GO  ➜", 785, 212, 37, "#ffdc38");
   if (f.target) {
     c.fillStyle = "#fc341964";
     c.fillRect(f.target - 48 - level * 3, 265, 96 + level * 6, 275);
     text(f.stage.hazard.toUpperCase(), f.target, 285, 20, "#ffca23", "center");
   }
-  for (const u of [h, ...f.enemies].sort((a,b) => a.y - b.y))
-    actor(u,u===h?144:u.id>=24?196:132,u===h?Math.sin((f.air/.58)*Math.PI)*110:0);
+  for (const u of [h, ...f.enemies].sort((a, b) => a.y - b.y))
+    actor(
+      u,
+      u === h ? 144 : u.id >= 24 ? 196 : 132,
+      u === h ? Math.sin((f.air / 0.58) * Math.PI) * 110 : 0,
+    );
   for (const p of f.effects)
     text(p.msg, p.x, p.y - (0.52 - p.t) * 100, 27, "#ffdc38", "center");
   text("KIT  /  " + Math.ceil(h.hp) + " HP", 22, 30);
   bar(24, 41, 216, h.hp / h.max, "#41efb4");
   bar(24, 60, 216, f.energy / 100, "#ffc43a");
-  text("◈ " + (save.cash + f.earned),24,96);
+  text("◈ " + (save.cash + f.earned), 24, 96);
   text(
     level +
       1 +
@@ -126,7 +88,19 @@ export function draw(
     "#ffdb64",
     "center",
   );
-  text(f.wave === BOSS_WAVE ? "BOSS" : (save.lang === "tr" ? "GRUP  " : "WAVE  ") + (f.wave + 1) + " / " + BOSS_WAVE,490,58,17,"#fff","center");
+  text(
+    f.wave === BOSS_WAVE
+      ? "BOSS"
+      : (save.lang === "tr" ? "GRUP  " : "WAVE  ") +
+          (f.wave + 1) +
+          " / " +
+          BOSS_WAVE,
+    490,
+    58,
+    17,
+    "#fff",
+    "center",
+  );
   if (f.combo > 0 && f.chain > 1)
     text("×" + f.chain + " COMBO", 787, 49, 25, "#ffcf27", "center");
   if (f.rage > 0) text("★ " + Math.ceil(f.rage), 270, 65, 24, "#ffcd11");

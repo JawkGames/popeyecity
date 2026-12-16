@@ -7,7 +7,8 @@ import Phaser from "phaser";
 import { App } from "@capacitor/app";
 import { native, ad } from "./ads";
 import { BOSS_WAVE, Fight, save as s, stages, tone, persist } from "./combat";
-import { atlas, draw } from "./render";
+import { ready, paintWorld } from "./world";
+import { draw } from "./render";
 import { $, input, reset } from "./input";
 import "./style.css";
 const menu = $("#menu"),
@@ -178,9 +179,7 @@ function play() {
     .querySelectorAll("#actions button")
     .forEach(
       (b, i) =>
-        (b.textContent = tr(
-          ["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ"][i],
-        )),
+        (b.textContent = tr(["Hit", "Kick", "Jump", "Burst", "Guard", "Ⅱ"][i])),
     );
   reset();
   menu.hidden = true;
@@ -306,13 +305,11 @@ class Harbor extends Phaser.Scene {
   surface!: Phaser.Textures.CanvasTexture;
   preload() {
     loadFighters(this);
-    for (const file of ["bay"])
-      this.load.image(file[0], file + ".png");
+    ready(level);
   }
   create() {
     prepareFighters(this);
-    for (const k of ["b"])
-      atlas(this.textures.get(k).getSourceImage() as HTMLImageElement, k);
+
     this.surface = this.textures.createCanvas("screen", 1920, 1080)!;
     this.add.image(0, 0, "screen").setOrigin(0);
     input(pause);
@@ -327,7 +324,7 @@ class Harbor extends Phaser.Scene {
       });
   }
   update(t: number, dt: number) {
-    if (menu.hidden && f) {
+    if (menu.hidden && f && ready(level)) {
       const event = f.step(Math.min(dt / 1000, 0.05));
       if (event === "lost") lost();
       if (event === "next" && f.wave === BOSS_WAVE) boss();
@@ -339,12 +336,24 @@ class Harbor extends Phaser.Scene {
         }
       }
     }
-    draw(this.surface.context, f, t / 1000, !!menu.hidden, level, art);
+    const loaded = paintWorld(
+      level,
+      f && f.level === level && (menu.hidden || s.wave > 0) ? f.scroll : 0,
+    );
+    const ctx = this.surface.context;
+    if (!loaded && menu.hidden) {
+      ctx.fillStyle = "#061828";
+      ctx.fillRect(0, 0, 1920, 1080);
+      ctx.fillStyle = "#ffdc38";
+      ctx.font = "bold 58px sans-serif";
+      ctx.fillText(s.lang === "tr" ? "Yükleniyor…" : "Loading…", 760, 540);
+    } else draw(ctx, f, t / 1000, !!menu.hidden, level, art);
     this.surface.refresh();
   }
 }
 new Phaser.Game({
   type: Phaser.AUTO,
+  transparent: true,
   width: 1920,
   height: 1080,
   parent: "game",

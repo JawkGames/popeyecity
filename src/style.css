@@ -178,3 +178,24 @@ section > * {
   right: 3%;
   bottom: 5%;
 }
+
+#world {
+  position: fixed;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}
+#actions button:last-child {
+  color: transparent;
+  width: 5.5cqw;
+  height: 5.5cqw;
+}
+#actions button:last-child::after {
+  content: "";
+  position: absolute;
+  top: 29%;
+  left: 31%;
+  width: 14%;
+  height: 42%;
+  border-inline: .58cqw solid white;
+}

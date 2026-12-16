@@ -121,15 +121,18 @@ export class Fight {
       boss = w === BOSS_WAVE;
     const roster = this.stage.roster;
     const count = w < 2 ? 2 : w < 7 ? 3 : 4;
-    const group = Array.from({length: count}, (_, i) =>
-      roster[(w + (w % 3 === 2 ? -i : i) + roster.length) % roster.length]);
+    const group = Array.from(
+      { length: count },
+      (_, i) =>
+        roster[(w + (w % 3 === 2 ? -i : i) + roster.length) % roster.length],
+    );
     this.enemies = (boss ? [24 + l] : group).map((id, i) => {
       const elite = !boss && (w === 4 || w === 7 || w === 9) && i === 0;
       const hp = boss
         ? 245 + l * 34
         : 38 + l * 4 + (id % 4) * 5 + (elite ? 38 : 0);
       const e = new Unit(
-        i % 2 ? 76 - 72 * (i >> 1) : 740 + 76 * i,
+        i % 2 ? 135 - 75 * (i >> 1) : 730 + 68 * i,
         325 + ((w + i * 3) % 4) * 43,
         id,
         hp,
@@ -281,13 +284,20 @@ export class Fight {
       Math.max(1, Math.hypot(a, b));
     const forward = a * speed;
     h.y = clamp(h.y + b * speed * 0.64, 313, 469);
-    if (Math.abs(a) > .04) h.face = Math.sign(a);
+    if (Math.abs(a) > 0.04) h.face = Math.sign(a);
     if (this.moving) {
       // Transfer horizontal travel to the camera without wrapping the player.
       const end = (this.wave + 1) * 960;
-      const travel = Math.min(end - this.scroll, Math.max(0, forward),
-        Math.max(0, h.x + forward - 360));
-      const catchUp = Math.min(end - this.scroll - travel, Math.max(0, h.x - 360), Math.max(0, forward));
+      const travel = Math.min(
+        end - this.scroll,
+        Math.max(0, forward),
+        Math.max(0, h.x + forward - 360),
+      );
+      const catchUp = Math.min(
+        end - this.scroll - travel,
+        Math.max(0, h.x - 360),
+        Math.max(0, forward),
+      );
       this.scroll += travel + catchUp;
       h.x = clamp(h.x + forward - travel - catchUp, 40, 920);
       if (this.scroll >= end - 0.001) {
@@ -338,7 +348,8 @@ export class Fight {
       e.cd -= dt;
       e.flash -= dt;
       e.move -= dt;
-      const previousX = e.x, previousY = e.y;
+      const previousX = e.x,
+        previousY = e.y;
       const stride = e.stride;
       e.stride = 0;
       if (e.warn > 0) {
@@ -351,7 +362,10 @@ export class Fight {
             e.x = clamp(e.x + e.face * advance, 40, 920);
           }
           const radius = [120, 145, 120, 167][e.pattern];
-          if (Math.abs(h.x - e.x) < radius && Math.abs(dy) < (e.pattern === 3 ? 80 : 50))
+          if (
+            Math.abs(h.x - e.x) < radius &&
+            Math.abs(dy) < (e.pattern === 3 ? 80 : 50)
+          )
             this.damage(boss ? 19 : 8 + (id % 6));
         }
         continue;
@@ -359,7 +373,15 @@ export class Fight {
       e.face = Math.sign(dx) || 1;
       e.pattern = boss
         ? (id + e.turn * (id % 2 ? 3 : 1) + (fast ? 1 : 0)) % 4
-        : elite && e.turn % 2 ? 2 : id === 6 ? 2 : id === 4 ? 3 : id === 2 ? 1 : 0;
+        : elite && e.turn % 2
+          ? 2
+          : id === 6
+            ? 2
+            : id === 4
+              ? 3
+              : id === 2
+                ? 1
+                : 0;
       const range = [90, 115, 220, 135][e.pattern],
         s = dt * (86 + (id % 7) * 10 + (fast || elite ? 54 : 0));
       if ((e.flash > 0 && !boss) || e.move > 0) continue;

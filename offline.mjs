@@ -1,14 +1,19 @@
 import { readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+const output = process.argv[2] || "dist";
 const files = [
   "index.html",
-  ...readdirSync("dist").filter((f) => f.endsWith(".png")),
-  ...readdirSync("dist/assets").map((f) => "assets/" + f),
+  "icon.png",
+  "story.png",
+  ...["world", "fighters"].flatMap((folder) =>
+    readdirSync(output + "/" + folder).map((file) => folder + "/" + file),
+  ),
+  ...readdirSync(output + "/assets").map((f) => "assets/" + f),
 ];
 const hash = createHash("sha256");
-for (const file of files) hash.update(readFileSync("dist/" + file));
+for (const file of files) hash.update(readFileSync(output + "/" + file));
 writeFileSync(
-  "dist/sw.js",
+  output + "/sw.js",
   `
 const id='jawk-'+${JSON.stringify(hash.digest("hex"))}
 self.addEventListener('install',e=>e.waitUntil(caches.open(id).then(cache=>cache.addAll(${JSON.stringify(files)}))))
